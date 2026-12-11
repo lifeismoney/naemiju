@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내미주 · 내일 미국주식은</title>
+<meta name="claude:search" content="내일 미국주식은(내미주)은 미국주식 장세 판정, 다음주 요일별 신호등, 주요 경제 이벤트의 예상·실제 결과 채점, 나스닥·반도체 고점 대비 낙폭 차트, 환율·금리·원자재 흐름을 한 페이지에 모은 무료 브리핑 사이트입니다. 파란 테마의 증권 시황면처럼 요약과 차트를 먼저 보고 카드를 펼쳐 자세히 봅니다. 다크 모드와 오늘의 요약 공유 카드를 지원합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* VOICE  아침 시황면: 결론 먼저, 숫자는 크게, 차트로 증명, 설명은 펼쳐서
+   IDEA   증권면 신호등 게시판 + 빨간 박스 친 차트 스크랩
+   PICTURE 나스닥·반도체 1년 차트(고점 대비·1일 표시)가 첫 화면의 절반
+   COLOUR 내미주 블루 #1D5BD8, 흰 지면, 상승 빨강 / 하락 파랑(국내 관례), 노랑 포인트
+   TYPE   Noto Sans KR 900/700/400, 숫자 tabular · LAYOUT 블루 헤더 → 판정+차트 히어로 → 카드 2열 → 면책 */
+:root{color-scheme:light dark;--bg:light-dark(#F3F6FC,#0B1220);--paper:light-dark(#FFFFFF,#121B2E);--ink:light-dark(#0E1B3D,#E8EEFA);--mute:light-dark(#55627F,#9AA8C4);--line:light-dark(#DCE5F4,#223150);--blue:#1D5BD8;--blue2:light-dark(#E6EEFD,#1A2B50);--up:light-dark(#D6334A,#FF6B7E);--dn:light-dark(#1D5BD8,#6E9CFF);--warn:light-dark(#B86E00,#FFC450);--ok:light-dark(#18865A,#4FD39A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}a{color:var(--blue)}button{font:inherit;color:inherit}img{max-width:100%;height:auto;display:block}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}.up{color:var(--up)}.dn{color:var(--dn)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,14px)}
+.ex{font-size:12px;font-weight:700;color:var(--warn);border:1px solid currentColor;border-radius:6px;padding:0 6px;margin-left:6px;white-space:nowrap;vertical-align:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-block:14px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand b{font-size:22px;font-weight:900}.brand span{font-size:14px;opacity:.85}
+.stamp{font-size:13px;opacity:.9}
+.tb{height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:700;cursor:pointer}
+.tb:focus-visible,.more:focus-visible{outline:3px solid #FFC450;outline-offset:2px}
+.note{background:light-dark(#FFF6E0,#2A2410);color:light-dark(#6B4300,#FFD98A);font-size:14px}
+.note .wrap{padding-block:8px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="14" fill="#fff"/><polyline points="11,36 20,30 28,34 37,23" fill="none" stroke="#1D5BD8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="19" r="2.6" fill="#A0C0FA"/><circle cx="47" cy="15" r="4.5" fill="#FFC450"/></svg>
+      <div><b>내미주</b> <span>내일 미국주식은</span></div>
+    </div>
+    <p class="stamp" id="stamp"></p>
+    <button class="tb" id="shareBtn" type="button">오늘 요약 공유</button>
+    <button class="tb" id="themeBtn" type="button" aria-label="다크 모드 전환">다크</button>
+  </div>
+</header>
+<div class="note"><div class="wrap"><b>예시</b> 표시가 붙은 숫자는 화면 확인용이고, 차트·시세·금리는 매일 장 마감 후 자동으로 갱신됩니다.</div></div>
+
+<style>
+.hero{background:var(--paper);border-bottom:1px solid var(--line)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;padding-block:26px}
+.kick{font-size:14px;font-weight:700;color:var(--mute)}
+.verdict{font-size:clamp(40px,7vw,64px);font-weight:900;line-height:1.05;margin:6px 0 4px;color:var(--dn)}
+.vsub{color:var(--mute);font-size:15px}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:16px 0 6px}
+.scale div{height:12px;border-radius:6px;background:var(--line)}
+.scale div.on{background:var(--dn);box-shadow:0 0 0 3px light-dark(#C9DAF7,#2A4680)}
+.scl{display:grid;grid-template-columns:repeat(5,1fr);font-size:12px;color:var(--mute);text-align:center}
+.cond{margin-top:14px;background:var(--blue2);border-radius:14px;padding:14px 16px;font-size:15px}
+.cond b{display:block;margin-bottom:4px}
+.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.day{border:1px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center}
+.day .d{font-size:13px;color:var(--mute)}
+.lamp{width:34px;height:34px;border-radius:50%;margin:6px auto;display:grid;place-items:center;color:#fff;font-weight:900}
+.day small{display:block;font-size:12px;line-height:1.35;color:var(--mute)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tab{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:14px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.shot{margin-top:10px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.shot svg{display:block;width:100%;height:auto;background:var(--paper)}
+.shot img{width:100%;height:auto;aspect-ratio:1420/1010;object-fit:cover}
+.cap{font-size:13px;color:var(--mute);margin-top:6px}
+.dd{margin-top:14px;display:grid;gap:8px}
+.ddr{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.5em;align-items:center;gap:10px;font-size:14px}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--dn);border-radius:6px}
+.ddr b{text-align:right}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="hero" aria-labelledby="vh">
+  <div class="wrap">
+    <div>
+      <p class="kick" id="vh">오늘의 장세 판정 <span class="ex">예시</span></p>
+      <p class="verdict" id="verdict"></p>
+      <p class="vsub" id="vsub"></p>
+      <div class="scale" id="scale"></div>
+      <div class="scl"><span>강한 약세</span><span>약세</span><span>중립</span><span>강세</span><span>강한 강세</span></div>
+      <div class="cond" id="cond"></div>
+      <p class="kick" style="margin-top:18px">다음주 요일별 신호등 <span class="ex">예시</span></p>
+      <div class="week" id="week"></div>
+    </div>
+    <div>
+      <p class="kick">1년 차트 · 고점 대비 낙폭과 하루 등락</p>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <figure class="shot" id="heroFig" style="margin:10px 0 0"><img id="heroImg" alt="" width="1420" height="1010"></figure>
+      <p class="cap" id="heroCap"></p>
+      <div class="dd" id="dd"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+main .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-block:24px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px}
+.card.w{grid-column:1/-1}
+.card h2{font-size:20px;font-weight:900;line-height:1.3}
+.meta{font-size:12.5px;color:var(--mute);margin-top:2px}
+.big{font-size:clamp(30px,5vw,42px);font-weight:900;line-height:1.1;margin-top:12px}
+.row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.row .r{margin-left:auto;text-align:right}
+details{margin-top:12px}
+.more{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--blue2);color:var(--blue);font-weight:700;font-size:14px}
+.more::-webkit-details-marker{display:none}
+details[open] .more{margin-bottom:8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:12px}
+.tile p:first-child{font-size:13px;color:var(--mute)}
+.tile .v{font-size:22px;font-weight:900}
+.tile small{display:block;font-size:12.5px;color:var(--mute)}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.ok{background:light-dark(#E2F5EC,#12301F);color:var(--ok)}.bad{background:light-dark(#FDE7EA,#3A1820);color:var(--up)}.wait{background:var(--blue2);color:var(--blue)}
+.ad{grid-column:1/-1;border:1px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--mute);font-size:13px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+@media(max-width:860px){main .wrap,.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main><div class="wrap">
+
+  <section class="card w" aria-labelledby="s0"><h2 id="s0">직전 미국장 3줄 요약</h2><p class="meta" id="m0"></p><div id="sum"></div></section>
+
+<style>
+.evs{display:grid;gap:12px;margin-top:12px}
+.ev{border:1px solid var(--line);border-radius:16px;padding:16px}
+.evh{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.evh b{font-size:17px}.when{font-size:13px;color:var(--mute)}
+.dots{color:var(--warn);letter-spacing:1px;font-size:13px}
+.what{font-size:14px;color:var(--mute);margin-top:6px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.cmp div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.cmp span{display:block;font-size:12px;color:var(--mute)}
+.cmp b{font-size:15px}
+.evf{display:grid;gap:4px;margin-top:10px;font-size:14px}
+.evf p span{color:var(--mute);margin-right:6px}
+@media(max-width:600px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.cmp .pill{display:inline;margin-left:4px}
+.evgroup{font-size:15px;font-weight:900;margin-top:18px;color:var(--blue)}
+</style>
+  <section class="card w" aria-labelledby="s1"><h2 id="s1">주요 이벤트 · 예상 vs 실제 채점</h2><p class="meta">한국시간 · 발표값 채점은 예상과 실제 비교, 시장 반응 채점은 "상승하려면" 조건과 실제 나스닥 등락 비교</p>
+    <p class="evgroup">지난 이벤트</p><div class="evs" id="evPast"></div>
+    <p class="evgroup">다가오는 이벤트</p><div class="evs" id="evNext"></div>
+    <details><summary class="more">판정 요인 · 기록 보기</summary><div id="factors"></div></details>
+  </section>
+
+<style>
+.gauge{position:relative;max-width:300px;margin:8px auto 0}
+.gauge svg{width:100%;height:auto;display:block}
+.gv{text-align:center;margin-top:4px}
+.gv b{font-size:40px;font-weight:900;display:block;line-height:1}
+.gv span{font-size:15px;font-weight:700;color:var(--warn)}
+</style>
+  <section class="card" aria-labelledby="s2"><h2 id="s2">시장 온도</h2><p class="meta">공포탐욕 <span class="ex">예시</span> · VIX 12.10 종가</p>
+    <div class="gauge"><svg viewBox="0 0 300 165" id="gaugeSvg" role="img" aria-label="공포탐욕 게이지"></svg><div class="gv" id="gv"></div></div>
+    <div class="tiles" id="temp"></div>
+  </section>
+
+  <section class="card" aria-labelledby="s3"><h2 id="s3">반도체 3배 SOXL · 6개월</h2><p class="meta">12.10(목) 종가 · TradingView 일봉</p>
+    <p class="big" id="soxlBig"><span class="num">$30.56</span> <span class="num dn" style="font-size:.55em">-15.23%</span></p>
+    <figure class="shot" id="soxlFig" style="margin:10px 0 0"><img src="cap/soxl.webp" alt="SOXL 6개월 일봉 차트" width="1420" height="1010" ></figure>
+    <p class="cap">반도체지수 하루 -4.69%가 3배로 증폭 · 레버리지는 횡보·급락장에서 손실이 커짐</p>
+    <div class="row"><span>나스닥100 선물 · 24시간 시세</span><span class="r num">24,180.5 <span class="ex">예시</span></span></div>
+  </section>
+
+  <div class="ad">광고 자리 · 웹 애드센스 / 앱 애드몹</div>
+
+  <section class="card w" aria-labelledby="s4"><h2 id="s4">돈의 흐름 · 환율 · 금리 · 원자재</h2><p class="meta">TradingView · 12.11(금) 오전 기준</p>
+    <div class="tiles" id="money"></div>
+    <div class="two">
+      <div><p class="kick">원달러 5년 주봉</p><figure class="shot" id="fxFig" style="margin:6px 0 0"><img src="cap/usdkrw.webp" alt="원달러 환율 5년 주봉 차트" width="1420" height="1010" ></figure><p class="cap">2026년 중반 1,560원대 고점 후 빠르게 내려와 1,330원대 · 원화 강세 구간</p></div>
+      <div><p class="kick">미국채 10년물 1년 일봉</p><figure class="shot" id="tyFig" style="margin:6px 0 0"><img src="cap/us10y.webp" alt="미국채 10년물 금리 1년 일봉 차트" width="1420" height="1010" ></figure><p class="cap">10월 5.3%대 고점 후 4.9% 안팎 · 기준금리 인상에도 장기금리는 내려오는 중</p></div>
+    </div>
+    <details><summary class="more">기준금리와 시장 예상</summary><div id="rate"></div></details>
+  </section>
+
+<style>
+.wk{display:grid;gap:8px;margin-top:12px}
+.wkr{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;align-items:center;gap:8px;font-size:14px}
+.wkb{height:14px;position:relative;background:var(--line);border-radius:7px}
+.wkb i{position:absolute;top:0;bottom:0;border-radius:7px}
+.wkb::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--mute)}
+</style>
+  <section class="card" aria-labelledby="s5"><h2 id="s5">다음주 점수 구성</h2><p class="meta">요인별 가감점 · 합계로 요일 신호등 결정 <span class="ex">예시</span></p>
+    <div class="wk" id="wk"></div>
+    <p class="big" style="font-size:28px" id="wkSum"></p>
+  </section>
+
+  <section class="card" aria-labelledby="s6"><h2 id="s6">지금은 과거 어느 장면?</h2><p class="meta">지표 6개 유사도 매칭 · 과거 패턴은 미래를 보장하지 않음 <span class="ex">예시</span></p>
+    <p class="big">2018년 10월 <span style="color:var(--blue)">87%</span></p>
+    <p class="vsub">금리 인상 중 반도체 조정 · 그 뒤 1주 +1.2% · 1개월 +4.8% · 3개월 +9.6%</p>
+    <div style="position:relative;min-height:170px;margin-top:10px"><svg id="scene" style="position:absolute;inset:0;width:100%;height:100%" role="img" aria-label="2018년 전후 나스닥 흐름 예시"></svg></div>
+    <details><summary class="more">다른 유사 장면 · 12월 계절성</summary><div id="scenes"></div></details>
+  </section>
+
+  <section class="card" aria-labelledby="s7"><h2 id="s7">같이 · 반대로 움직이는 짝</h2><p class="meta">최근 60일 상관계수 · -1에 가까울수록 반대 <span class="ex">예시</span></p><div class="wk" id="corr"></div></section>
+
+  <section class="card" aria-labelledby="s8"><h2 id="s8">이번주 핫테마 · AI 데이터센터 투자 속도 조절</h2><p class="meta">12.10 Nscale 데이터센터 건설 중단 보도 · 종목 반응은 12.10 종가</p><div id="theme"></div></section>
+
+  <div class="ad">광고 자리 · 웹 애드센스 / 앱 애드몹</div>
+
+  <section class="card" aria-labelledby="s9"><h2 id="s9">같은 지수, 더 싼 ETF</h2><p class="meta">같은 지수를 추종하는 저보수 쌍둥이 · 연 보수 기준</p><div id="twins"></div></section>
+
+  <section class="card" aria-labelledby="s10"><h2 id="s10">종목 체력 점수 TOP</h2><p class="meta">주주환원·성장·가격·재무 각 25점 · 매수 권유 아님 <span class="ex">점수 예시</span></p><div id="score"></div></section>
+
+</div></main>
+
+<style>
+.foot{border-top:1px solid var(--line);background:var(--paper);font-size:14px;color:var(--mute)}
+.foot .wrap{padding-block:24px;display:grid;gap:6px}
+.modal{position:fixed;inset:0;background:rgba(6,14,32,.6);display:none;place-items:center;padding:16px;z-index:9}
+.modal.open{display:grid}
+.mbox{background:var(--paper);color:var(--ink);border-radius:18px;padding:22px;max-width:460px;width:100%;max-height:90vh;overflow:auto}
+.mbox h3{font-size:20px;font-weight:900;margin-bottom:10px}
+.mbox ol{padding-left:20px;font-size:14px;margin:0 0 14px}
+.pb{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:900;cursor:pointer;margin-top:8px}
+.pb.sec{background:var(--blue2);color:var(--blue)}
+#shareImg{width:100%;border-radius:12px;border:1px solid var(--line)}
+.twin{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.tk{font-weight:900}.fee{font-size:13px;color:var(--mute)}
+</style>
+<footer class="foot"><div class="wrap">
+  <p><b>면책 고지</b> · 내미주는 투자 판단에 참고할 정보를 무료로 제공하며 특정 종목의 매수·매도를 권유하지 않습니다. 판정·신호등·점수·유사 장면은 공개 데이터와 정해진 규칙으로 계산한 참고 지표이고, 과거 패턴은 미래 수익을 보장하지 않습니다. 시세는 지연되거나 오류가 있을 수 있으니 중요한 수치는 원본 출처에서 확인하세요. 투자 결과의 책임은 투자자 본인에게 있습니다.</p>
+  <p>데이터 출처 · 차트와 시세 TradingView, 물가 미국 노동통계국(BLS), 금리 결정 연준, 일정 미국 통계국·경제분석국</p>
+</div></footer>
+
+<div class="modal" id="consent" role="dialog" aria-modal="true" aria-labelledby="ch"><div class="mbox">
+  <h3 id="ch">시작 전에 확인해 주세요</h3>
+  <ol><li>내미주는 정보 제공 서비스이며 투자 권유가 아닙니다.</li><li>판정·점수는 규칙 기반 참고 지표이고 틀릴 수 있습니다.</li><li>시세는 지연·오류가 있을 수 있습니다.</li><li>투자 결과의 책임은 본인에게 있습니다.</li></ol>
+  <button class="pb" id="agree" type="button">확인했어요</button>
+</div></div>
+
+<div class="modal" id="share" role="dialog" aria-modal="true" aria-labelledby="sh"><div class="mbox">
+  <h3 id="sh">오늘 요약 카드</h3>
+  <img id="shareImg" alt="오늘의 내미주 요약 카드">
+  <p class="meta" style="margin-top:8px">이미지를 길게 눌러 저장하거나, 요약 문구를 복사해 공유하세요.</p>
+  <button class="pb" id="copyBtn" type="button">요약 문구 복사</button>
+  <button class="pb sec" id="closeShare" type="button">닫기</button>
+</div></div>
+
+<script>
+{
+const D={
+  stamp:"12.11(금) 09:30 KST 갱신 · 정규장 오늘 23:30",
+  verdict:{label:"약세",step:1,weeks:"4주째 유지",bear:4,bull:1,solved:3,
+    cond:"① AI 투자 둔화 우려 진정 ② 1월 FOMC 인상 확률 하락 ③ 나스닥 50일선 회복 + VIX 20 아래 → 3개 중 2개면 중립, 3개 모두면 강세"},
+  week:[["월","↓","약세","충격 소화"],["화","!","분기점","PPI 발표"],["수","!","분기점","소매판매"],["목","−","중립","방향 탐색"],["금","↑","반등","만기 전 되돌림"]],
+  charts:[
+    {key:"ixic",k:"나스닥",img:"cap/ixic.webp",cap:"나스닥 종합 · 1년 고점 27,722.75 대비 -15.8% · 12.10 하루 -3.03% (23,334.34)",dd:-15.8},
+    {key:"sox",k:"반도체 SOX",img:"cap/sox.webp",cap:"필라델피아 반도체지수 · 1년 고점 14,655.29 대비 -40.0% · 12.10 하루 -4.69% (8,794.95)",dd:-40.0},
+    {key:"nvda",k:"엔비디아",img:"cap/nvda.webp",cap:"엔비디아 · 1년 고점 243.37 대비 -48.4% · 12.10 하루 -5.46% ($125.57)",dd:-48.4}],
+  ddExtra:[["브로드컴",-34.8,"1년 고점 495 · 12.10 $322.66 (+1.99%)"]],
+  sum:["11월 CPI가 전년비 3.7%로 예상과 같았지만 나스닥 -3.03%, S&P500 -2.91%, 다우 -3.13% 급락","AI 데이터센터 건설 중단 보도에 엔비디아 -5.46%, 반도체지수 -4.69%, SOXL -15.23% — 브로드컴은 +1.99%로 역행","VIX 26.23(+26.5%)으로 공포 확대 · 다음 관전 포인트는 15일 PPI, 16일 소매판매"],
+  sumMeta:"12.10(목) 마감 · TradingView, 미국 노동통계국",
+  past:[
+    {w:"12.10(목) 22:30",n:"11월 소비자물가지수(CPI)",imp:5,what:"미국 가계가 사는 물건·서비스 가격이 1년 전보다 얼마나 올랐는지. 연준 금리 결정의 핵심 재료",exp:"전년비 3.7% · 전월비 -0.1% · 근원 전월비 0.2%",act:"전년비 3.7% · 전월비 -0.1% · 근원 전월비 0.2% (근원 전년비 2.9%)",g:"hit",cond:"근원 CPI 전월비 0.2% 이하",react:"나스닥 -3.03%",rg:"miss",note:"물가는 예상대로였지만 연준 추가 인상 우려와 AI 투자 둔화 보도가 겹쳐 급락"},
+    {w:"12.10(목) 04:00",n:"FOMC 금리 결정",imp:5,what:"연준이 기준금리를 정하는 회의. 인상이면 대출·채권 금리가 같이 올라 주식에 부담",exp:"0.25%p 인상",act:"0.25%p 인상 → 4.00~4.25% · 2027년 2회 이상 추가 인상 신호",g:"hit",cond:"인상 폭 예상과 같고 추가 인상 신호 약할 것",react:"나스닥 +0.16% (12.9)",rg:"part",note:"장중 -1.5%에서 회복했지만 다음날 CPI와 함께 매파 신호가 다시 부각"},
+    {w:"12.9(수) 기한",n:"엔비디아 3분기 보고서(10-Q) 제출",imp:4,what:"분기 재무제표를 SEC에 내는 정식 보고서. 지연 보도로 회계 의혹이 커졌던 사안",exp:"기한 내 제출 · 재무제표 수정 없음",act:"12.9 기한 내 제출 · 수정 없음",g:"hit",cond:"기한 내 제출",react:"엔비디아 +2.28% (12.9)",rg:"hit",note:"불확실성 하나 해소 · 다음날 AI 투자 우려로 다시 -5.46%"},
+    {w:"12.10(목) 장 마감 후",n:"코스트코 1분기 실적",imp:3,what:"대표 소비주 실적. 반도체와 반대로 움직이는 경향이 있어 방어주 흐름 확인용",exp:"시장 예상치",act:"예상 상회",g:"hit",cond:"매출·주당순이익 예상 상회",react:"12.11 정규장에서 확인",rg:"wait",note:""}],
+  next:[
+    {w:"12.15(화) 22:30",n:"11월 생산자물가지수(PPI)",imp:4,what:"기업이 물건을 만들 때 드는 비용의 변화. 몇 달 뒤 소비자물가로 옮겨갈 수 있어 CPI의 선행 신호로 봄",cond:"전월비 상승률이 예상 이하면 인상 우려 완화",past:"CPI가 예상과 같았던 달엔 PPI에 대한 반응이 커지는 편"},
+    {w:"12.16(수) 22:30",n:"11월 소매판매",imp:4,what:"미국 소매점·온라인 매출 합계. 소비가 버티는지 보여줘 경기 둔화 여부 판단에 씀",cond:"소비가 너무 강하지도 약하지도 않을 것 (과열이면 인상 우려, 급감이면 침체 우려)",past:"연말 쇼핑 시즌 직후라 예상과의 차이에 민감"},
+    {w:"12.23(수) 22:30",n:"3분기 GDP 확정치 · 11월 PCE 물가",imp:5,what:"GDP는 경제 성장률, PCE는 연준이 목표(2%)로 삼는 물가 지표. 같은 날 발표",cond:"근원 PCE 둔화 + 성장률 유지",past:"연준이 직접 보는 물가라 CPI보다 금리 전망에 더 직결"}],
+  factors:[["약세","새로 추가","AI 데이터센터 투자 둔화","데이터센터 건설 중단 보도로 반도체·AI 인프라주 동반 급락"],["약세","진행 중","2027년 추가 인상","연준이 2회 이상 추가 인상 신호 · 3회로 늘면 추가 하락 요인"],["약세","진행 중","AI 순환금융","엔비디아가 고객사에 투자·보증하고 그 돈이 다시 칩 구매로 돌아오는 구조"],["약세","진행 중","변동성 확대","VIX 26으로 20 위 경계 구간"],["강세","유효","빅테크 밸류 할인","엔비디아가 1년 고점 대비 -48% · 선행 PER 10배 안팎"],["해소","12.9","엔비디아 10-Q","기한 내 제출 · 재무제표 수정 없음"],["해소","12.10","FOMC·CPI 결과","두 이벤트 모두 예상 범위 · 불확실성은 해소"]],
+  fg:{v:24,label:"극단적 공포"},
+  temp:[["VIX","26.23","하루 +26.5% · 20 위 경계"],["S&P500 하락 종목","474 / 500","12.10 하루"],["하이일드 가산금리","3.60%p","1개월 +0.55%p · 예시"]],
+  money:[["원달러","1,332원","5년 고점 1,560원대 대비 원화 강세"],["미국채 10년","4.895%","하루 -0.33%"],["미국채 2년","4.746%","하루 -0.23%"],["장단기 금리차 10Y-2Y","+0.15%p","플러스 = 정상 · 역전되면 침체 신호"],["미국채 30년","5.274%","하루 -0.25%"],["WTI 유가","$81.05","하루 -1.05%"],["금","$3,657.89","하루 -0.68%"],["비트코인","$46,871","주말 없는 24시간 시세"]],
+  rate:{now:"4.00~4.25%",note:"12.10 0.25%p 인상 · 2027년 2회 이상 추가 인상 신호",fw:[["1월 동결","55%"],["1월 0.25%p 인상","45%"]]},
+  wk:[["금리 인상 압력",-10],["AI 투자 둔화",-8],["이벤트 대기 (화·수)",-4],["극단적 공포 (역발상)",7],["빅테크 밸류 할인",5]],
+  scenes:[["2015년 12월 · 첫 금리 인상","81%","+6.1%"],["2006년 5월 · 인상 막바지 조정","76%","+8.3%"],["2022년 2월 · 인상 시작 직전","68%","-2.4%"]],
+  season:"12월 계절성 · 산타랠리 구간(12월 마지막 5거래일~1월 첫 2거래일)은 아직 전",
+  corr:[["반도체 ↔ 코스트코",-0.51],["반도체 ↔ 애플",-0.42],["나스닥 ↔ 달러인덱스",-0.38],["비트코인 ↔ 나스닥",0.61]],
+  theme:{up:[["AVGO","+1.99%","맞춤형 칩 · 효율 투자 수혜로 역행"]],dn:[["NVDA","-5.46%","GPU 대량 구매 둔화 우려"],["SOXL","-15.23%","반도체 3배 레버리지"],["SOX","-4.69%","반도체 업종 전체"]]},
+  twins:[["SPY","0.0945%","VOO","0.03%","S&P500"],["SPY","0.0945%","SPYM","0.02%","S&P500"],["QQQ","0.20%","QQQM","0.15%","나스닥100"]],
+  score:[["LRCX","램리서치",86,"A"],["V","비자",84,"A"],["GOOGL","알파벳",83,"A"],["NVDA","엔비디아",82,"A"],["META","메타",81,"A"]]
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const sg=v=>(v>0?"up":v<0?"dn":"");
+const pct=s=>{const n=parseFloat(String(s).replace(/[^0-9.\-+]/g,''));return isNaN(n)?"":sg(n)};
+
+$("stamp").textContent=D.stamp;
+const V=D.verdict;
+$("verdict").textContent=V.label;
+$("vsub").textContent=V.weeks+" · 약세 요인 "+V.bear+" · 강세 요인 "+V.bull+" · 해소 "+V.solved;
+$("scale").innerHTML=[0,1,2,3,4].map(i=>'<div class="'+(i===V.step?'on':'')+'"></div>').join('');
+$("cond").innerHTML='<b>판정이 바뀌려면</b>'+esc(V.cond);
+const lampC={"↓":"var(--dn)","↑":"var(--up)","−":"var(--mute)","!":"var(--warn)"};
+$("week").innerHTML=D.week.map(w=>'<div class="day"><p class="d">'+esc(w[0])+'</p><div class="lamp" style="background:'+lampC[w[1]]+'" aria-hidden="true">'+esc(w[1])+'</div><b style="font-size:14px">'+esc(w[2])+'</b><small>'+esc(w[3])+'</small></div>').join('');
+
+/* 히어로 차트 탭 */
+const tabs=$("tabs");
+tabs.innerHTML=D.charts.map((c,i)=>'<button class="tab" role="tab" type="button" data-i="'+i+'" aria-selected="'+(i===0)+'">'+esc(c.k)+'</button>').join('');
+let M=null;
+const show=i=>{const c=D.charts[i];const sr=M&&M.series[c.key];if(sr&&sr.close)plot($("heroFig"),sr,{unit:""});else{$("heroFig").innerHTML='<img alt="" width="1420" height="1010">';const im=$("heroFig").firstChild;im.src=c.img;im.alt=c.k+" 1년 일봉 차트"}$("heroCap").textContent=c.cap;for(const b of tabs.children)b.setAttribute("aria-selected",b.dataset.i==i)};
+tabs.addEventListener("click",e=>{const b=e.target.closest(".tab");if(b)show(+b.dataset.i)});
+tabs.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const cur=[...tabs.children].findIndex(b=>b.getAttribute("aria-selected")==="true");const n=(cur+(e.key==="ArrowRight"?1:-1)+D.charts.length)%D.charts.length;show(n);tabs.children[n].focus()});
+show(0);
+const ddRows=D.charts.map(c=>[c.k,c.dd]).concat(D.ddExtra);
+$("dd").innerHTML=ddRows.map(r=>'<div class="ddr"><span>'+esc(r[0])+'</span><div class="bar"><i style="width:'+Math.min(100,-r[1])+'%"></i></div><b class="num dn">'+r[1].toFixed(1)+'%</b></div>').join('')+'<p class="cap">12.10(목) 종가 · TradingView 1년 일봉 고점 기준</p>';
+
+$("m0").textContent=D.sumMeta;
+$("sum").innerHTML=D.sum.map((s,i)=>'<div class="row"><b style="color:var(--blue)">'+(i+1)+'</b><span>'+esc(s)+'</span></div>').join('');
+
+const G={hit:['ok','적중'],part:['wait','부분 적중'],miss:['bad','빗나감'],wait:['wait','결과 대기']};
+const dots=n=>'<span class="dots" aria-label="중요도 '+n+'">'+'●'.repeat(n)+'<span style="opacity:.25">'+'●'.repeat(5-n)+'</span></span>';
+$("evPast").innerHTML=D.past.map(e=>'<article class="ev"><div class="evh"><b>'+esc(e.n)+'</b>'+dots(e.imp)+'<span class="when">'+esc(e.w)+'</span></div><p class="what">'+esc(e.what)+'</p>'+
+ '<div class="cmp"><div><span>예상</span><b>'+esc(e.exp)+'</b></div><div><span>실제 · 발표값 채점 <span class="pill '+G[e.g][0]+'">'+G[e.g][1]+'</span></span><b>'+esc(e.act)+'</b></div></div>'+
+ '<div class="evf"><p><span>상승하려면</span>'+esc(e.cond)+'</p><p><span>시장 반응</span><b class="'+pct(e.react)+'">'+esc(e.react)+'</b> <span class="pill '+G[e.rg][0]+'">'+G[e.rg][1]+'</span></p>'+(e.note?'<p><span>한 줄 해석</span>'+esc(e.note)+'</p>':'')+'</div></article>').join('');
+$("evNext").innerHTML=D.next.map(e=>'<article class="ev"><div class="evh"><b>'+esc(e.n)+'</b>'+dots(e.imp)+'<span class="when">'+esc(e.w)+'</span><span class="pill wait">예정</span></div><p class="what">'+esc(e.what)+'</p><div class="evf"><p><span>상승하려면</span>'+esc(e.cond)+'</p><p><span>참고</span>'+esc(e.past)+'</p></div></article>').join('');
+const fc={"약세":"bad","강세":"ok","해소":"wait"};
+$("factors").innerHTML=D.factors.map(f=>'<div class="row"><span class="pill '+fc[f[0]]+'">'+esc(f[0])+'</span><div><b>'+esc(f[2])+'</b> <span class="meta">'+esc(f[1])+'</span><p style="font-size:14px;color:var(--mute)">'+esc(f[3])+'</p></div></div>').join('')+'<p class="meta" style="margin-top:6px">판정 기록 · 최근 12주 9승 3패 <span class="ex">예시</span></p>';
+
+/* 공포탐욕 게이지 */
+const gs=$("gaugeSvg"),cx=150,cy=150,R=120,arc=(a0,a1,c)=>{const p=a=>[cx-R*Math.cos(a*Math.PI/100),cy-R*Math.sin(a*Math.PI/100)];const[x0,y0]=p(a0),[x1,y1]=p(a1);return '<path d="M'+x0+' '+y0+' A'+R+' '+R+' 0 0 1 '+x1+' '+y1+'" stroke="'+c+'" stroke-width="22" fill="none"/>'};
+const v=D.fg.v,na=v*Math.PI/100;
+gs.innerHTML=arc(0,24.5,'#1D5BD8')+arc(25.5,44.5,'#7FA6EE')+arc(45.5,54.5,'#B8C3D9')+arc(55.5,74.5,'#F29AA6')+arc(75.5,100,'#D6334A')+
+ '<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx-95*Math.cos(na))+'" y2="'+(cy-95*Math.sin(na))+'" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><circle cx="'+cx+'" cy="'+cy+'" r="8" fill="var(--ink)"/>';
+$("gv").innerHTML='<b class="num">'+v+'</b><span>'+esc(D.fg.label)+'</span>';
+$("temp").innerHTML=D.temp.map(t=>'<div class="tile"><p>'+esc(t[0])+'</p><p class="v num">'+esc(t[1])+'</p><small>'+esc(t[2])+'</small></div>').join('');
+
+$("money").innerHTML=D.money.map(m=>'<div class="tile"><p>'+esc(m[0])+'</p><p class="v num">'+esc(m[1])+'</p><small class="'+pct(m[2].includes('하루')?m[2]:'')+'">'+esc(m[2])+'</small></div>').join('');
+const R2=D.rate;
+$("rate").innerHTML='<div class="row"><b>현재 기준금리</b><span class="r"><b class="num">'+esc(R2.now)+'</b><p class="meta">'+esc(R2.note)+'</p></span></div><p class="kick" style="margin-top:10px">1월 FOMC 시장 확률 (CME FedWatch) <span class="ex">예시</span></p><div class="wk">'+R2.fw.map(f=>'<div class="wkr"><span>'+esc(f[0])+'</span><div class="bar"><i style="width:'+parseFloat(f[1])+'%"></i></div><b class="num">'+esc(f[1])+'</b></div>').join('')+'</div>';
+
+const mx=Math.max(...D.wk.map(w=>Math.abs(w[1])));
+$("wk").innerHTML=D.wk.map(w=>{const pc=Math.abs(w[1])/mx*50;return '<div class="wkr"><span>'+esc(w[0])+'</span><div class="wkb"><i style="'+(w[1]<0?'right:50%':'left:50%')+';width:'+pc+'%;background:'+(w[1]<0?'var(--dn)':'var(--up)')+'"></i></div><b class="num '+sg(w[1])+'">'+(w[1]>0?'+':'')+w[1]+'</b></div>'}).join('');
+const tot=50+D.wk.reduce((a,w)=>a+w[1],0);
+$("wkSum").innerHTML='주간 점수 <span class="num">'+tot+'</span><span style="font-size:.6em;color:var(--mute)"> / 100 · 약세 우위</span>';
+
+/* 유사 장면 미니 차트(예시) */
+const sc=$("scene");
+const sv=(()=>{let v=100,a=[];for(let i=0;i<60;i++){v*=1+(i<26?0.004:i<34?-0.03:0.012)+Math.sin(i*1.7)*0.006;a.push(v)}return a})();
+const drawScene=()=>{const W=sc.clientWidth,H=sc.clientHeight;if(!W)return;const mn=Math.min(...sv),mxv=Math.max(...sv),p=10,X=i=>p+i*(W-2*p)/(sv.length-1),Y=v=>H-24-(v-mn)*(H-40)/(mxv-mn);
+ sc.innerHTML='<rect x="'+X(26)+'" y="0" width="'+(X(34)-X(26))+'" height="'+(H-20)+'" fill="#FFC450" opacity=".35"/><path d="'+sv.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')+'" fill="none" stroke="var(--blue)" stroke-width="2.5"/><text x="'+((X(26)+X(34))/2)+'" y="'+(H-4)+'" font-size="12" text-anchor="middle" fill="var(--mute)">지금과 비슷했던 구간</text>'};
+const ro=new ResizeObserver(drawScene);ro.observe(sc);
+$("scenes").innerHTML=D.scenes.map(s=>'<div class="row"><span>'+esc(s[0])+'</span><span class="r"><b class="num">'+esc(s[1])+'</b><p class="num '+pct(s[2])+'" style="font-size:13px">1개월 후 '+esc(s[2])+'</p></span></div>').join('')+'<div class="row"><span>'+esc(D.season)+'</span></div>';
+$("corr").innerHTML=D.corr.map(c=>'<div class="wkr" style="grid-template-columns:minmax(0,1fr) 6em 3.5em"><span>'+esc(c[0])+'</span><div class="wkb"><i style="'+(c[1]<0?'right:50%':'left:50%')+';width:'+Math.abs(c[1])*50+'%;background:'+(c[1]<0?'var(--dn)':'var(--up)')+'"></i></div><b class="num '+sg(c[1])+'">'+(c[1]>0?'+':'')+c[1].toFixed(2)+'</b></div>').join('');
+const T=D.theme,tl=(a,c,h)=>'<p class="kick" style="margin-top:10px;color:'+c+'">'+h+'</p>'+a.map(x=>'<div class="row"><b class="tk">'+esc(x[0])+'</b><span class="meta" style="margin-top:0">'+esc(x[2])+'</span><b class="r num '+pct(x[1])+'">'+esc(x[1])+'</b></div>').join('');
+$("theme").innerHTML=tl(T.up,'var(--up)','▲ 버틴 쪽')+tl(T.dn,'var(--dn)','▼ 맞은 쪽');
+$("twins").innerHTML=D.twins.map(t=>'<div class="twin"><div><span class="tk">'+esc(t[0])+'</span><p class="fee">연 '+esc(t[1])+'</p></div><span style="font-weight:900;color:var(--blue);font-size:20px" aria-label="더 싼 쌍둥이">→</span><div><span class="tk" style="color:var(--blue)">'+esc(t[2])+'</span><p class="fee">연 '+esc(t[3])+' · '+esc(t[4])+'</p></div></div>').join('')+'<p class="meta" style="margin-top:8px">운용사 공시 보수 기준 · 거래량·호가 차이는 확인 필요</p>';
+$("score").innerHTML=D.score.map((s,i)=>'<div class="wkr" style="grid-template-columns:1.5em minmax(0,7em) minmax(0,1fr) 2.5em"><span class="meta" style="margin:0">'+(i+1)+'</span><span><b>'+esc(s[0])+'</b> <span class="meta">'+esc(s[1])+'</span></span><div class="bar"><i style="width:'+s[2]+'%"></i></div><b class="num">'+s[2]+'</b></div>').join('');
+
+
+/* 차트 그리기: 종가 선 + 1년 고점 점선 + 고점 대비 + 1일 등락 */
+function fmt(v,d){return Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d})}
+function plot(fig,sr,o){
+  const draw=()=>{const W=Math.max(280,fig.clientWidth||600),H=Math.round(W*0.62),c=sr.close,n=c.length,pl=8,pr=W<520?58:78,pt=34,pb=26;
+    const mn=Math.min(...c),mx=Math.max(...c),pad=(mx-mn)*0.06||1,lo=mn-pad,hi=mx+pad;
+    const X=i=>pl+i*(W-pl-pr)/(n-1),Y=v=>pt+(hi-v)*(H-pt-pb)/(hi-lo);
+    const d=c.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+    const hiI=c.indexOf(sr.high),last=c[n-1],dg=o.dig??(last<10?3:2),u=o.unit||'';
+    const ticks=[0,.25,.5,.75,1].map(t=>lo+(hi-lo)*t);
+    const months=[];let pm='';sr.dates.forEach((dt,i)=>{const m=dt.slice(0,7);if(m!==pm){pm=m;months.push([i,dt.slice(2,4)+'.'+dt.slice(5,7)])}});
+    const step=Math.ceil(months.length/(W<520?4:7));
+    const up=sr.chg1d>=0,cc=up?'var(--up)':'var(--dn)';
+    const lbl=(x,y,t,bg,anchor)=>{const w=[...t].reduce((a,ch)=>a+(ch.charCodeAt(0)>255?(W<520?12.5:13.5):(W<520?7:7.8)),0)+14;const x0=anchor==='end'?x-w:x;return '<rect x="'+x0+'" y="'+(y-15)+'" width="'+w+'" height="22" rx="6" fill="'+bg+'"/><text x="'+(x0+7)+'" y="'+(y+1)+'" font-size="'+(W<520?12:13)+'" font-weight="700" fill="#fff">'+t+'</text>'};
+    fig.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(sr.name)+' 차트">'+
+      ticks.map(t=>'<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(t)+'" y2="'+Y(t)+'" stroke="var(--line)"/><text x="'+(W-pr+6)+'" y="'+(Y(t)+4)+'" font-size="11" fill="var(--mute)">'+fmt(t,t<10?2:0)+'</text>').join('')+
+      months.filter((m,i)=>i%step===0).map(m=>'<text x="'+X(m[0])+'" y="'+(H-6)+'" font-size="11" fill="var(--mute)">'+m[1]+'</text>').join('')+
+      '<path d="'+d+'L'+X(n-1)+' '+(H-pb)+'L'+X(0)+' '+(H-pb)+'Z" fill="var(--blue2)" opacity=".7"/><path d="'+d+'" fill="none" stroke="var(--blue)" stroke-width="2"/>'+
+      '<line x1="'+X(hiI)+'" x2="'+(W-pr)+'" y1="'+Y(sr.high)+'" y2="'+Y(sr.high)+'" stroke="#D6334A" stroke-width="2" stroke-dasharray="7 5"/>'+
+      lbl(Math.min(X(hiI),W-pr-170),Y(sr.high)-10,'고점 '+fmt(sr.high,dg)+u,'#D6334A')+
+      '<circle cx="'+X(n-1)+'" cy="'+Y(last)+'" r="5" fill="'+cc+'" stroke="#fff" stroke-width="2"/>'+
+      lbl(X(n-1)-8,Math.min(H-pb-8,Y(last)+30),'1일 '+(up?'+':'')+sr.chg1d+'%',cc,'end')+
+      (o.noDD?'':lbl(X(n-1)-8,Math.max(pt+40,(Y(sr.high)+Y(last))/2),'고점 대비 '+sr.dd+'%','#D6334A','end'))+'</svg>'};
+  fig._draw=draw;draw();if(!fig._ro){fig._w=fig.clientWidth;fig._ro=new ResizeObserver(()=>{if(fig._w!==fig.clientWidth){fig._w=fig.clientWidth;fig._draw()}});fig._ro.observe(fig)}
+}
+function applyMarket(m){
+  if(!m||!m.series)return;M=m;const S=m.series,sign=v=>(v>0?'+':'')+v+'%';
+  $("stamp").textContent="데이터 갱신 "+m.updated+" · 정규장 23:30";
+  D.charts.forEach(c=>{const s=S[c.key];if(s&&s.close){c.dd=s.dd;c.cap=s.name+' · 1년 고점 '+fmt(s.high,2)+'('+s.highDate.slice(5).replace('-','.')+') 대비 '+s.dd+'% · '+s.asOf.slice(5).replace('-','.')+' 하루 '+sign(s.chg1d)+' ('+fmt(s.last,2)+')'}});
+  const cur=[...tabs.children].findIndex(b=>b.getAttribute("aria-selected")==="true");show(Math.max(0,cur));
+  const rows=['ixic','sox','nvda','avgo'].filter(k=>S[k]).map(k=>[S[k].name,S[k].dd]);
+  $("dd").innerHTML=rows.map(r=>'<div class="ddr"><span>'+esc(r[0])+'</span><div class="bar"><i style="width:'+Math.min(100,-r[1])+'%"></i></div><b class="num dn">'+r[1].toFixed(1)+'%</b></div>').join('')+'<p class="cap">'+esc(m.updated)+' 갱신 · 1년 종가 고점 기준</p>';
+  if(S.soxl&&S.soxl.close){plot($("soxlFig"),S.soxl,{});$("soxlBig").innerHTML='<span class="num">$'+fmt(S.soxl.last,2)+'</span> <span class="num '+sg(S.soxl.chg1d)+'" style="font-size:.55em">'+sign(S.soxl.chg1d)+'</span>'}
+  if(S.usdkrw&&S.usdkrw.close)plot($("fxFig"),S.usdkrw,{unit:"원",dig:0});
+  if(S.us10y&&S.us10y.close)plot($("tyFig"),S.us10y,{unit:"%",dig:2,noDD:1});
+  const t=(k,lab,f,note)=>S[k]?'<div class="tile"><p>'+lab+'</p><p class="v num">'+f(S[k].last)+'</p><small class="'+(note?'':sg(S[k].chg1d))+'">'+(note||('하루 '+sign(S[k].chg1d)))+'</small></div>':'';
+  $("money").innerHTML=t('usdkrw','원달러',v=>fmt(v,1)+'원','5년 고점 '+fmt(S.usdkrw?S.usdkrw.high:0,0)+'원 대비 '+(S.usdkrw?S.usdkrw.dd:'')+'%')+t('us10y','미국채 10년',v=>v.toFixed(2)+'%')+t('us2y','미국채 2년',v=>v.toFixed(2)+'%')+
+    (S.spread?'<div class="tile"><p>장단기 금리차 10Y-2Y</p><p class="v num">'+(S.spread.last>0?'+':'')+S.spread.last.toFixed(2)+'%p</p><small>'+(S.spread.last<0?'역전 · 침체 신호로 봄':'플러스 = 정상')+'</small></div>':'')+
+    t('us30y','미국채 30년',v=>v.toFixed(2)+'%')+t('wti','WTI 유가',v=>'$'+fmt(v,2))+t('gold','금',v=>'$'+fmt(v,2))+t('btc','비트코인',v=>'$'+fmt(v,0));
+  if(S.vix)D.temp[0]=["VIX",fmt(S.vix.last,2),"하루 "+sign(S.vix.chg1d)+(S.vix.last>=20?" · 20 위 경계":" · 20 아래 안정")];
+  $("temp").innerHTML=D.temp.map(x=>'<div class="tile"><p>'+esc(x[0])+'</p><p class="v num">'+esc(x[1])+'</p><small>'+esc(x[2])+'</small></div>').join('');
+}
+fetch("data/market.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(applyMarket).catch(()=>{});
+
+/* 테마 */
+const root=document.documentElement,tb=$("themeBtn");
+const store=(k,val)=>{try{if(val===undefined)return localStorage.getItem(k);localStorage.setItem(k,val)}catch(e){return null}};
+const isDark=()=>(root.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))==="dark";
+const setT=t=>{if(t)root.dataset.theme=t;tb.textContent=isDark()?"라이트":"다크"};
+setT(store("nmj-theme"));
+tb.addEventListener("click",()=>{const t=isDark()?"light":"dark";store("nmj-theme",t);setT(t)});
+
+/* 면책 동의 */
+const cs=$("consent");if(store("nmj-consent")!=="1"){cs.classList.add("open");$("agree").focus()}
+$("agree").addEventListener("click",()=>{store("nmj-consent","1");cs.classList.remove("open")});
+
+/* 공유 카드 */
+const shareText=()=>"[내미주] 12.11(금)\n오늘 판정: "+V.label+" ("+V.weeks+")\n"+D.charts.map(c=>c.k+" 1년 고점 대비 "+c.dd+"%").join("\n")+"\n어제 나스닥 -3.03% · VIX 26.23\n개인 분석 · 투자 권유 아님";
+const makeCard=()=>{const c=document.createElement("canvas");c.width=1080;c.height=1080;const x=c.getContext("2d");const F="'Noto Sans KR',sans-serif";
+ x.fillStyle="#1D5BD8";x.fillRect(0,0,1080,1080);x.fillStyle="#fff";x.font="700 34px "+F;x.fillText("내미주 · 내일 미국주식은",80,120);
+ x.font="500 30px "+F;x.globalAlpha=.85;x.fillText("12.11(금) 아침",80,170);x.globalAlpha=1;
+ x.font="900 60px "+F;x.fillText("오늘의 판정",80,300);x.font="900 190px "+F;x.fillText(V.label,72,500);
+ x.font="700 34px "+F;x.fillText("어제 나스닥 -3.03% · VIX 26.23",80,580);
+ D.charts.forEach((r,i)=>{const y=680+i*95;x.fillStyle="rgba(255,255,255,.15)";x.fillRect(80,y,920,70);x.fillStyle="#fff";x.font="700 34px "+F;x.fillText(r.k,110,y+47);x.font="900 40px "+F;const t=r.dd.toFixed(1)+"%";x.fillText(t,970-x.measureText(t).width,y+50)});
+ x.font="500 26px "+F;x.globalAlpha=.8;x.fillText("1년 고점 대비 · 개인 분석 · 투자 권유 아님",80,1020);return c.toDataURL("image/png")};
+const sh=$("share");
+$("shareBtn").addEventListener("click",()=>{$("shareImg").src=makeCard();sh.classList.add("open");$("copyBtn").focus()});
+$("closeShare").addEventListener("click",()=>sh.classList.remove("open"));
+$("copyBtn").addEventListener("click",async()=>{const b=$("copyBtn");try{await navigator.clipboard.writeText(shareText());b.textContent="복사됨"}catch(e){b.textContent="복사가 막혀 있어요 · 이미지를 저장하세요"}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")sh.classList.remove("open")});
+}
+</script>
+</body>
+</html>
