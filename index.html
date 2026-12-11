@@ -178,8 +178,8 @@ details[open] .more{margin-bottom:8px}
   <section class="card w" aria-labelledby="s4"><h2 id="s4">돈의 흐름 · 환율 · 금리 · 원자재</h2><p class="meta">TradingView · 12.11(금) 오전 기준</p>
     <div class="tiles" id="money"></div>
     <div class="two">
-      <div><p class="kick">원달러 5년 주봉</p><figure class="shot" id="fxFig" style="margin:6px 0 0"><img src="cap/usdkrw.webp" alt="원달러 환율 5년 주봉 차트" width="1420" height="1010" ></figure><p class="cap">2026년 중반 1,560원대 고점 후 빠르게 내려와 1,330원대 · 원화 강세 구간</p></div>
-      <div><p class="kick">미국채 10년물 1년 일봉</p><figure class="shot" id="tyFig" style="margin:6px 0 0"><img src="cap/us10y.webp" alt="미국채 10년물 금리 1년 일봉 차트" width="1420" height="1010" ></figure><p class="cap">10월 5.3%대 고점 후 4.9% 안팎 · 기준금리 인상에도 장기금리는 내려오는 중</p></div>
+      <div><p class="kick">원달러 5년 주봉</p><figure class="shot" id="fxFig" style="margin:6px 0 0"><img src="cap/usdkrw.webp" alt="원달러 환율 5년 주봉 차트" width="1420" height="1010" ></figure><p class="cap">점선 = 5년 고점 · 환율이 내려갈수록 원화 강세(달러 환전에 유리)</p></div>
+      <div><p class="kick">미국채 10년물 1년 일봉</p><figure class="shot" id="tyFig" style="margin:6px 0 0"><img src="cap/us10y.webp" alt="미국채 10년물 금리 1년 일봉 차트" width="1420" height="1010" ></figure><p class="cap">점선 = 1년 고점 · 장기금리가 내려오면 성장주에 우호적</p></div>
     </div>
     <details><summary class="more">기준금리와 시장 예상</summary><div id="rate"></div></details>
   </section>
@@ -372,7 +372,7 @@ function plot(fig,sr,o){
       '<line x1="'+X(hiI)+'" x2="'+(W-pr)+'" y1="'+Y(sr.high)+'" y2="'+Y(sr.high)+'" stroke="#D6334A" stroke-width="2" stroke-dasharray="7 5"/>'+
       lbl(Math.min(X(hiI),W-pr-170),Y(sr.high)-10,'고점 '+fmt(sr.high,dg)+u,'#D6334A')+
       '<circle cx="'+X(n-1)+'" cy="'+Y(last)+'" r="5" fill="'+cc+'" stroke="#fff" stroke-width="2"/>'+
-      lbl(X(n-1)-8,Math.min(H-pb-8,Y(last)+30),'1일 '+(up?'+':'')+sr.chg1d+'%',cc,'end')+
+      lbl(X(n-1)-8,Math.min(H-pb-8,Y(last)+30),o.bp?('1일 '+(up?'+':'')+Math.round((last-c[n-2])*100)+'bp'):((o.wk?'1주 ':'1일 ')+(up?'+':'')+sr.chg1d+'%'),cc,'end')+
       (o.noDD?'':lbl(X(n-1)-8,Math.max(pt+40,(Y(sr.high)+Y(last))/2),'고점 대비 '+sr.dd+'%','#D6334A','end'))+'</svg>'};
   fig._draw=draw;draw();if(!fig._ro){fig._w=fig.clientWidth;fig._ro=new ResizeObserver(()=>{if(fig._w!==fig.clientWidth){fig._w=fig.clientWidth;fig._draw()}});fig._ro.observe(fig)}
 }
@@ -384,8 +384,8 @@ function applyMarket(m){
   const rows=['ixic','sox','nvda','avgo'].filter(k=>S[k]).map(k=>[S[k].name,S[k].dd]);
   $("dd").innerHTML=rows.map(r=>'<div class="ddr"><span>'+esc(r[0])+'</span><div class="bar"><i style="width:'+Math.min(100,-r[1])+'%"></i></div><b class="num dn">'+r[1].toFixed(1)+'%</b></div>').join('')+'<p class="cap">'+esc(m.updated)+' 갱신 · 1년 종가 고점 기준</p>';
   if(S.soxl&&S.soxl.close){plot($("soxlFig"),S.soxl,{});$("soxlBig").innerHTML='<span class="num">$'+fmt(S.soxl.last,2)+'</span> <span class="num '+sg(S.soxl.chg1d)+'" style="font-size:.55em">'+sign(S.soxl.chg1d)+'</span>'}
-  if(S.usdkrw&&S.usdkrw.close)plot($("fxFig"),S.usdkrw,{unit:"원",dig:0});
-  if(S.us10y&&S.us10y.close)plot($("tyFig"),S.us10y,{unit:"%",dig:2,noDD:1});
+  if(S.usdkrw&&S.usdkrw.close)plot($("fxFig"),S.usdkrw,{unit:"원",dig:0,wk:1});
+  if(S.us10y&&S.us10y.close)plot($("tyFig"),S.us10y,{unit:"%",dig:2,noDD:1,bp:1});
   const t=(k,lab,f,note)=>S[k]?'<div class="tile"><p>'+lab+'</p><p class="v num">'+f(S[k].last)+'</p><small class="'+(note?'':sg(S[k].chg1d))+'">'+(note||('하루 '+sign(S[k].chg1d)))+'</small></div>':'';
   $("money").innerHTML=t('usdkrw','원달러',v=>fmt(v,1)+'원','5년 고점 '+fmt(S.usdkrw?S.usdkrw.high:0,0)+'원 대비 '+(S.usdkrw?S.usdkrw.dd:'')+'%')+t('us10y','미국채 10년',v=>v.toFixed(2)+'%')+t('us2y','미국채 2년',v=>v.toFixed(2)+'%')+
     (S.spread?'<div class="tile"><p>장단기 금리차 10Y-2Y</p><p class="v num">'+(S.spread.last>0?'+':'')+S.spread.last.toFixed(2)+'%p</p><small>'+(S.spread.last<0?'역전 · 침체 신호로 봄':'플러스 = 정상')+'</small></div>':'')+
