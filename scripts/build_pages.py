@@ -22,6 +22,24 @@ KEYS = [("ixic", "나스닥"), ("spx", "S&P500"), ("dji", "다우"), ("sox", "�
         ("nvda", "엔비디아"), ("avgo", "브로드컴"), ("soxl", "SOXL")]
 WD = "월화수목금토일"
 
+STATIC = {
+    "about": ("내미주 소개 · 내일 미국주식 예보는 어떻게 만들어지나요", "내미주는 미국주식 장세를 매일 아침 일기예보처럼 정리하는 무료 사이트입니다. 데이터 출처와 갱신 시간, 계산 방법을 설명합니다.", [
+        ("내미주는 무엇인가요", ["내미주(내일 미국주식은)는 미국주식에 투자하는 사람이 출근길에 한 번 보고 오늘 시장 분위기를 파악할 수 있도록 만든 무료 브리핑 사이트입니다.", "나스닥·S&P500·반도체 지수와 주요 종목이 최근 1년 고점에서 얼마나 내려와 있는지, 공포지수(VIX), 미국채 금리, 원달러 환율, 그리고 CPI·PCE·FOMC 같은 경제 일정을 한 페이지에 모았습니다."]),
+        ("데이터는 어디서 오나요", ["주가·지수·환율·원자재 시세는 Yahoo Finance, 미국채 금리는 미국 재무부가 매일 공개하는 국채 금리 자료를 씁니다.", "미국장 마감 뒤 한국시간 오전 7시 무렵 자동으로 데이터를 받아 숫자와 차트, 날짜별 마감 정리 페이지를 갱신합니다. 자동 수집이라 늦거나 틀릴 수 있으니 중요한 숫자는 원본에서 확인해 주세요."]),
+        ("숫자는 어떻게 계산하나요", ["고점 대비 하락률은 그날까지 최근 1년 종가 중 가장 높은 값과 비교한 값입니다.", "예보(맑음·흐림·비)는 지수의 추세, VIX 수준, 다가오는 경제 일정을 정해진 규칙으로 점수화한 참고 지표입니다. 미래를 맞히는 도구가 아니라 지금 위치를 한눈에 보여주는 지도로 봐 주세요."]),
+        ("투자 권유가 아닙니다", ["내미주는 정보를 정리해 보여줄 뿐 특정 종목이나 상품을 사고팔라고 권하지 않습니다. 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다."]),
+        ("문의", ["사이트에 대한 의견이나 오류 제보는 네이버 카페 '내미주 - 내일 미국주식은'(cafe.naver.com/naemiju)에 남겨 주세요."]),
+    ]),
+    "privacy": ("개인정보처리방침 | 내미주", "내미주가 수집하는 정보, 쿠키와 광고, 브라우저 저장소 사용에 대한 안내입니다.", [
+        ("수집하는 정보", ["내미주는 회원가입이나 로그인 기능이 없으며, 이름·이메일·전화번호 같은 개인정보를 직접 받지 않습니다."]),
+        ("브라우저에 저장하는 정보", ["화면 밝기 설정(밝게·어둡게)과 첫 방문 안내 확인 여부를 방문자의 브라우저(localStorage)에만 저장합니다. 이 정보는 서버로 보내지지 않으며, 브라우저의 사이트 데이터를 지우면 함께 지워집니다."]),
+        ("광고와 쿠키", ["내미주는 Google 애드센스 광고를 게재할 수 있습니다. Google을 포함한 제3자 광고 업체는 쿠키를 사용해 이 사이트와 다른 사이트 방문 기록을 바탕으로 광고를 보여줄 수 있습니다.", "Google의 광고 쿠키 사용으로 Google과 파트너가 사용자의 방문 기록에 맞춘 광고를 제공할 수 있습니다. 맞춤 광고는 Google 광고 설정(adssettings.google.com)에서 끌 수 있고, www.aboutads.info에서 제3자 업체의 맞춤 광고 쿠키 사용을 거부할 수 있습니다.", "Google이 데이터를 어떻게 사용하는지는 policies.google.com/technologies/partner-sites 에서 확인할 수 있습니다."]),
+        ("방문 통계", ["사이트 개선을 위해 검색엔진(Google Search Console, 네이버 서치어드바이저)이 제공하는 검색 유입 통계를 참고할 수 있습니다. 이 통계는 개별 방문자를 식별하지 않습니다."]),
+        ("호스팅", ["이 사이트는 GitHub Pages에서 호스팅됩니다. 사이트 접속 시 GitHub이 보안과 운영을 위해 접속 IP 등 기술 정보를 기록할 수 있으며, 이는 GitHub 개인정보처리방침을 따릅니다."]),
+        ("문의와 변경", ["개인정보 관련 문의는 네이버 카페 '내미주 - 내일 미국주식은'(cafe.naver.com/naemiju)으로 해 주세요. 이 방침이 바뀌면 이 페이지에 시행일과 함께 알립니다.", "시행일: 2026년 12월 20일"]),
+    ]),
+}
+
 e = html.escape
 
 
@@ -52,6 +70,8 @@ def page(title, desc, path, body, extra_head=""):
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
+<meta name="google-adsense-account" content="ca-pub-2587531871906999">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2587531871906999" crossorigin="anonymous"></script>
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="article"><meta property="og:site_name" content="내미주 · 내일 미국주식은">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
@@ -76,7 +96,7 @@ footer{{border-top:1px solid var(--rule);color:var(--mute);font-size:14px;paddin
 </style></head><body>
 <header><div><a href="{SITE}/">내미주</a><nav><a href="{SITE}/forecast/">날짜별 기록</a><a href="{SITE}/glossary/">용어 설명</a></nav></div></header>
 <main>{body}</main>
-<footer><div>내미주는 투자 권유가 아닙니다. 숫자는 공개 데이터(Yahoo Finance, 미국 재무부)로 자동 계산했으며 늦거나 틀릴 수 있습니다.</div></footer>
+<footer><div><a href="{SITE}/about.html">내미주 소개</a> · <a href="{SITE}/privacy.html">개인정보처리방침</a><br>내미주는 투자 권유가 아닙니다. 숫자는 공개 데이터(Yahoo Finance, 미국 재무부)로 자동 계산했으며 늦거나 틀릴 수 있습니다.</div></footer>
 </body></html>
 """
 
@@ -174,6 +194,10 @@ def main():
     (g / "index.html").write_text(page("미국주식 용어 설명 | 내미주", "VIX, CPI, PCE, PPI, FOMC 같은 미국주식 뉴스에 자주 나오는 용어를 쉽게 정리했습니다.",
                                        "glossary/", f"<h1>미국주식 용어 설명</h1><ul class=\"list\">{gl}</ul>"), encoding="utf-8")
 
+    for slug, (t, lead, secs) in STATIC.items():
+        body = f"<h1>{e(t.split(' | ')[0].split(' · ')[0])}</h1><p class=\"lede\">{e(lead)}</p>" + "".join(f"<h2>{e(h)}</h2>" + "".join(f"<p>{e(p)}</p>" for p in ps) for h, ps in secs)
+        (ROOT / f"{slug}.html").write_text(page(t, lead, f"{slug}.html", body), encoding="utf-8")
+
     # 메인 페이지 정적 요약
     idx = ROOT / "index.html"
     s = idx.read_text(encoding="utf-8")
@@ -186,7 +210,7 @@ def main():
     s = re.sub(r"<!--AUTO:summary-->.*?<!--/AUTO:summary-->", lambda _: summary, s, flags=re.S)
     idx.write_text(s, encoding="utf-8")
 
-    urls = [f"{SITE}/", f"{SITE}/forecast/", f"{SITE}/glossary/"] + [f"{SITE}/forecast/{d}.html" for d in all_days] + [f"{SITE}/glossary/{k}.html" for k in GLOSSARY]
+    urls = [f"{SITE}/", f"{SITE}/about.html", f"{SITE}/forecast/", f"{SITE}/glossary/"] + [f"{SITE}/forecast/{d}.html" for d in all_days] + [f"{SITE}/glossary/{k}.html" for k in GLOSSARY]
     today = date.today().isoformat()
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                       + "".join(f"<url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
