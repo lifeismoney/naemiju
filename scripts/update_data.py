@@ -1,7 +1,7 @@
 """매일 장 마감 후 시세·금리를 받아 data/market.json을 갱신한다.
 
 - 주가·지수·환율·원자재: yfinance (Yahoo Finance)
-- 미국채 금리: FRED 공개 CSV (API 키 불필요)
+- 미국채 금리: 미국 재무부 공식 일일 금리 CSV → 실패하면 Yahoo → FRED 순서로 시도
 한 종목이 실패해도 나머지는 갱신하고, 실패한 종목은 이전 값을 유지한다.
 """
 import csv
@@ -13,6 +13,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pandas as pd
 import yfinance as yf
 
 OUT = Path(__file__).resolve().parent.parent / "data" / "market.json"
@@ -33,7 +34,13 @@ YAHOO = {
     "gold": ("GC=F", "금", "6mo", "1d", 2),
     "btc": ("BTC-USD", "비트코인", "6mo", "1d", 0),
 }
-FRED = {"us10y": ("DGS10", "미국채 10년"), "us2y": ("DGS2", "미국채 2년"), "us30y": ("DGS30", "미국채 30년")}
+# key: (재무부 CSV 열 이름, 야후 티커, FRED 시리즈, 표시 이름)
+RATES = {
+    "us10y": ("10 Yr", "^TNX", "DGS10", "미국채 10년"),
+    "us2y": ("2 Yr", "2YY=F", "DGS2", "미국채 2년"),
+    "us30y": ("30 Yr", "^TYX", "DGS30", "미국채 30년"),
+}
+UA = {"User-Agent": "Mozilla/5.0 (naemiju data bot; +https://github.com/lifeismoney/naemiju)"}
 
 
 def summarize(name, dates, closes, digits):
@@ -54,7 +61,13 @@ def summarize(name, dates, closes, digits):
 
 
 def fetch_yahoo(ticker, period, interval):
-    df = yf.Ticker(ticker).history(period=period, interval=interval, auto_adjust=False)
+    t = yf.Ticker(ticker)
+    df = t.history(period=period, interval=interval, auto_adjust=False)
+    if interval == "1d":
+        # 긴 기간 요청은 마지막 하루가 빠질 때가 있어 최근 5일을 한 번 더 받아 합친다
+        recent = t.history(period="5d", interval="1d", auto_adjust=False)
+        df = pd.concat([df, recent])
+        df = df[~df.index.duplicated(keep="last")].sort_index()
     df = df.dropna(subset=["Close"])
     if len(df) < 2:
         raise ValueError("데이터 부족")
@@ -62,9 +75,46 @@ def fetch_yahoo(ticker, period, interval):
     return dates, [float(x) for x in df["Close"]]
 
 
+def get(url):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read().decode("utf-8-sig")
+
+
+def fetch_treasury_all():
+    """재무부 일일 국채 금리(올해+작년). {열 이름: (dates, values)}"""
+    rows = []
+    year = datetime.now(KST).year
+    for y in (year - 1, year):
+        url = (
+            "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
+            f"daily-treasury-rates.csv/{y}/all?type=daily_treasury_yield_curve"
+            f"&field_tdr_date_value={y}&page&_format=csv"
+        )
+        rows += list(csv.DictReader(io.StringIO(get(url))))
+    cutoff = (datetime.now(KST) - timedelta(days=370)).strftime("%Y-%m-%d")
+    out = {}
+    for col in ("2 Yr", "10 Yr", "30 Yr"):
+        pts = {}
+        for row in rows:
+            m, d, y = row["Date"].split("/")
+            iso = f"{y}-{m}-{d}"
+            if iso >= cutoff and row.get(col) not in (None, "", "N/A"):
+                pts[iso] = float(row[col])
+        out[col] = ([k for k in sorted(pts)], [pts[k] for k in sorted(pts)])
+    return out
+
+
+def fetch_rate_yahoo(ticker):
+    dates, vals = fetch_yahoo(ticker, "1y", "1d")
+    # 옛 방식으로 10배 값이 오는 경우 보정
+    return dates, [v / 10 if v > 20 else v for v in vals]
+
+
 def fetch_fred(series_id):
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
-    with urllib.request.urlopen(url, timeout=30) as r:
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as r:
         rows = list(csv.reader(io.StringIO(r.read().decode())))[1:]
     cutoff = (datetime.now(KST) - timedelta(days=370)).strftime("%Y-%m-%d")
     pts = [(d, float(v)) for d, v in rows if d >= cutoff and v not in ("", ".")]
@@ -83,11 +133,32 @@ def main():
         except Exception as e:  # noqa: BLE001 — 한 종목 실패가 전체를 막지 않게
             failed.append(f"{key}: {e}")
 
-    for key, (sid, name) in FRED.items():
-        try:
-            series[key] = summarize(name, *fetch_fred(sid), 3)
-        except Exception as e:  # noqa: BLE001
-            failed.append(f"{key}: {e}")
+    try:
+        treasury = fetch_treasury_all()
+    except Exception as e:  # noqa: BLE001
+        treasury, _ = {}, failed.append(f"treasury: {e}")
+    for key, (col, yticker, fred_id, name) in RATES.items():
+        sources = [
+            ("재무부", lambda: treasury[col]),
+            ("Yahoo", lambda: fetch_rate_yahoo(yticker)),
+            ("FRED", lambda: fetch_fred(fred_id)),
+        ]
+        for label, fn in sources:
+            try:
+                dates, vals = fn()
+                if len(dates) < 2:
+                    raise ValueError("데이터 부족")
+                series[key] = summarize(name, dates, vals, 3)
+                series[key]["source"] = label
+                break
+            except Exception as e:  # noqa: BLE001
+                failed.append(f"{key}({label}): {e}")
+
+    # 주식 데이터가 기준(나스닥)보다 날짜가 늦으면 기록해 둔다
+    ref = series.get("ixic", {}).get("asOf")
+    for key in ("sox", "spx", "dji", "nvda", "avgo", "soxl"):
+        if ref and series.get(key, {}).get("asOf", ref) < ref:
+            failed.append(f"{key}: {series[key]['asOf']}에 멈춤 (나스닥은 {ref})")
 
     if "us10y" in series and "us2y" in series:
         series["spread"] = {"name": "장단기 금리차 10Y-2Y", "last": round(series["us10y"]["last"] - series["us2y"]["last"], 2)}
@@ -100,7 +171,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("갱신:", out["updated"], "| 실패:", failed or "없음")
-    if len(failed) == len(YAHOO) + len(FRED):
+    if not any(k in series for k in YAHOO):
         sys.exit(1)
 
 

@@ -4,7 +4,6 @@
 
 - `index.html` — 사이트 (한 페이지)
 - `data/market.json` — 시세·금리 데이터. GitHub Actions가 매일 한국시간 오전 7시쯤 자동 갱신
-- `scripts/update_data.py` — 데이터 수집 스크립트 (Yahoo Finance, FRED)
-- `cap/` — 데이터가 아직 없을 때 보여줄 차트 캡처
+- `scripts/update_data.py` — 데이터 수집 스크립트 (Yahoo Finance, 미국 재무부 금리)
 
 투자 권유가 아닌 정보 제공용입니다.
