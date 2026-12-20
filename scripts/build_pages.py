@@ -219,6 +219,11 @@ def main():
     today = date.today().isoformat()
     (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                       + "".join(f"<url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
+    items_xml = "".join(
+        f"<item><title>{e(titles.get(d, kday(d)))}</title><link>{SITE}/forecast/{d}.html</link><guid>{SITE}/forecast/{d}.html</guid>"
+        f"<pubDate>{date.fromisoformat(d).strftime('%a, %d %b %Y')} 22:00:00 +0000</pubDate></item>" for d in all_days[:30])
+    (ROOT / "rss.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>내미주 · 날짜별 미국주식 마감 정리</title>'
+                                  f'<link>{SITE}/</link><description>매일 미국장 마감 뒤 나스닥·반도체 고점 대비와 하루 등락을 정리합니다.</description><language>ko</language>{items_xml}</channel></rss>\n', encoding="utf-8")
     (ROOT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     print("페이지:", len(titles), "개 생성, 목록", len(all_days), "개")
 
