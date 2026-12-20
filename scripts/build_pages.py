@@ -15,7 +15,7 @@ from pathlib import Path
 
 from glossary import GLOSSARY
 
-SITE = "https://lifeismoney.github.io/naemiju"
+SITE = "https://naemiju.com"
 ROOT = Path(__file__).resolve().parent.parent
 BACKFILL = 10  # 처음 만들 때 채울 지난 거래일 수
 KEYS = [("ixic", "나스닥"), ("spx", "S&P500"), ("dji", "다우"), ("sox", "반도체 SOX"),
