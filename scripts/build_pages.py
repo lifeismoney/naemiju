@@ -71,8 +71,8 @@ def page(title, desc, path, body, extra_head=""):
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-<meta name="google-adsense-account" content="ca-pub-2587531871906999">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2587531871906999" crossorigin="anonymous"></script>
+<meta name="google-adsense-account" content="ca-pub-9320999173846147">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9320999173846147" crossorigin="anonymous"></script>
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="article"><meta property="og:site_name" content="내미주 · 내일 미국주식은">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
