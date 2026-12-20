@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://lifeismoney.github.io/naemiju/sitemap.xml
