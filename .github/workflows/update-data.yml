@@ -10,6 +10,7 @@ on:
     paths:
       - "scripts/**"
       - "index.html"
+      - "data/events.json"
       - ".github/workflows/update-data.yml"
 
 permissions:
@@ -34,6 +35,6 @@ jobs:
         run: |
           git config user.name "naemiju-bot"
           git config user.email "naemiju-bot@users.noreply.github.com"
-          git add data/market.json index.html forecast glossary sitemap.xml robots.txt
+          git add -A data index.html forecast glossary about.html privacy.html sitemap.xml robots.txt
           git diff --cached --quiet || git commit -m "데이터 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
           git push

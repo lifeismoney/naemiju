@@ -14,6 +14,7 @@ from datetime import date
 from pathlib import Path
 
 from glossary import GLOSSARY
+import forecast
 
 SITE = "https://naemiju.com"
 ROOT = Path(__file__).resolve().parent.parent
@@ -201,6 +202,10 @@ def main():
     # 메인 페이지 정적 요약
     idx = ROOT / "index.html"
     s = idx.read_text(encoding="utf-8")
+    fc = forecast.main()
+    hero = (f'<!--AUTO:hero--><p class="when">{e(fc["targetLabel"])} <a class="ex" href="about.html" style="color:#7A4A00;text-decoration:none">규칙 점수 {fc["score"]:+d}</a></p>'
+            f'<h1 class="word{" long" if len(fc["word"]) > 2 else ""}" id="word">{e(fc["word"])}</h1><p class="say">{e(fc["say"])}</p><p class="why">{e(fc["why"])}</p><!--/AUTO:hero-->')
+    s = re.sub(r"<!--AUTO:hero-->.*?<!--/AUTO:hero-->", lambda _: hero, s, flags=re.S)
     last = all_days[0]
     nq = snapshot(S["ixic"], last)
     links = "".join(f'<li><a href="forecast/{d}.html">{e(titles.get(d, kday(d)))}</a></li>' for d in all_days[:5])

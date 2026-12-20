@@ -50,6 +50,7 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 .cast{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:24px;align-items:end;padding:28px 0 8px}
 .when{font-size:17px;font-weight:600;opacity:.9}
 .word{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:clamp(96px,17vw,188px);line-height:.92;letter-spacing:-.02em;margin:10px 0 14px}
+.word.long{font-size:clamp(58px,8.6vw,108px);white-space:nowrap}
 .say{font-size:clamp(19px,2.4vw,23px);font-weight:600;line-height:1.45;max-width:30ch}
 .why{margin-top:14px;font-size:15.5px;opacity:.88;max-width:46ch}
 .art{position:relative;aspect-ratio:1/0.82;width:100%;max-width:460px;justify-self:end}
@@ -76,19 +77,16 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
     </nav>
     <section class="cast" aria-labelledby="word">
       <div>
-        <p class="when">12월 22일 월요일 미국장 예보 <span class="ex" style="color:#7A4A00">예시 판정</span></p>
-        <h1 class="word" id="word">흐림</h1>
-        <p class="say">비는 그쳤지만 하늘은 아직 무거움. 크게 사기보다 지켜볼 구간.</p>
-        <p class="why">지난주 마지막 사흘 나스닥 반등, VIX 17로 하락. 다만 23일 PCE 물가 발표와 연준 추가 인상 우려가 남아 있음.</p>
+        <!--AUTO:hero--><p class="when">12월 21일 월요일 미국장 예보 <a class="ex" href="about.html" style="color:#7A4A00;text-decoration:none">규칙 점수 +1</a></p><h1 class="word long" id="word">구름 조금</h1><p class="say">대체로 맑지만 구름이 남아 있음. 서두르기보다 나눠서 볼 구간.</p><p class="why">나스닥이 50일 평균(25,028) 아래, 최근 5거래일 +5.5% 반등, VIX 17.4로 안정권. 23일 11월 PCE 물가 · 3분기 GDP 확정치 발표 주목.</p><!--/AUTO:hero-->
       </div>
       <div class="art" aria-hidden="true">
         <svg viewBox="0 0 460 377">
-          <circle cx="318" cy="118" r="70" fill="#FFC94A"/>
-          <circle cx="318" cy="118" r="94" fill="#FFC94A" opacity=".18"/>
+          <g id="artSun"><circle cx="318" cy="118" r="70" fill="#FFC94A"/>
+          <circle cx="318" cy="118" r="94" fill="#FFC94A" opacity=".18"/></g>
           <path d="M96 262h250a62 62 0 0 0 6-123.7A86 86 0 0 0 186 128a68 68 0 0 0-90 64 35 35 0 0 0 0 70z" fill="#fff"/>
           <path d="M96 262h250a62 62 0 0 0 26-118" fill="none" stroke="#D5E2FB" stroke-width="10" stroke-linecap="round"/>
           <path d="M120 256h200" stroke="#E4ECFB" stroke-width="14" stroke-linecap="round"/>
-          <g fill="#BFD3FA"><rect class="drop" x="150" y="282" width="7" height="24" rx="3.5"/><rect class="drop" x="214" y="290" width="7" height="24" rx="3.5" style="animation-delay:.5s"/><rect class="drop" x="278" y="282" width="7" height="24" rx="3.5" style="animation-delay:1s"/></g>
+          <g fill="#BFD3FA" id="artRain"><rect class="drop" x="150" y="282" width="7" height="24" rx="3.5"/><rect class="drop" x="214" y="290" width="7" height="24" rx="3.5" style="animation-delay:.5s"/><rect class="drop" x="278" y="282" width="7" height="24" rx="3.5" style="animation-delay:1s"/></g>
         </svg>
       </div>
     </section>
@@ -280,21 +278,16 @@ const icon=k=>{const sun='<circle cx="30" cy="16" r="9" fill="#FFC94A"/>',cl=(x,
  return '<svg viewBox="0 0 46 40" aria-hidden="true">'+({sun:sun+'<g stroke="#FFC94A" stroke-width="2.5" stroke-linecap="round"><path d="M30 1v3M30 28v3M15 16h3M42 16h3M19 5l2 2M39 25l2 2M41 5l-2 2M19 27l2-2"/></g>',
   part:sun+cl(8,34,"#fff"),cloud:cl(10,32,"#fff")+cl(4,36,"#DCE7FC"),rain:cl(8,28,"#fff")+'<g stroke="#BFD3FA" stroke-width="2.5" stroke-linecap="round"><path d="M14 32v5M22 32v5M30 32v5"/></g>',
   off:'<rect x="9" y="12" width="28" height="20" rx="4" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M15 22h16" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>'}[k])+'</svg>'};
-const FIVE=[["월","12.21","cloud","흐림"],["화","12.22","part","구름 조금"],["수","12.23","rain","PCE 변수"],["목","12.24","part","조기 폐장"],["금","12.25","off","휴장"]];
-$("five").innerHTML=FIVE.map(f=>'<div class="d5'+(f[2]==="off"?" off":"")+'" role="listitem"><b>'+f[0]+'</b><span>'+f[1]+'</span>'+icon(f[2])+'<em>'+f[3]+'</em></div>').join('');
+let F=null;
+const renderFive=f=>{$("five").innerHTML=f.map(d=>'<div class="d5'+(d.icon==="off"?" off":"")+'" role="listitem"><b>'+esc(d.wd)+'</b><span>'+esc(d.md)+'</span>'+icon(d.icon)+'<em>'+esc(d.label)+'</em></div>').join('')};
 
 /* 기상 변수 타임라인 */
-const TL=[
- {d:"12.15",w:"화 22:30",t:"11월 생산자물가(PPI)",x:"기업이 물건을 만들 때 드는 비용. 몇 달 뒤 소비자물가로 번질 수 있어 미리 보는 물가 신호.",r:"근원 PPI 전월보다 0.4% 상승, 예상보다 높았음",m:"그날 S&P500 -1.30%, 11개 업종 모두 하락",s:"hot",tag:"예상보다 뜨거움"},
- {d:"12.16",w:"수 22:30",t:"11월 소매판매",x:"미국 가게와 온라인 매출 합계. 소비가 버티는지 보여주는 경기 신호.",r:"전체는 보합, 휘발유·자동차 뺀 핵심 소비는 0.7% 증가",m:"그날 S&P500 +1.17%, 이후 사흘 연속 상승",s:"cool",tag:"소비 탄탄"},
- {d:"12.18",w:"금",t:"분기 만기일(쿼드러플 위칭)",x:"주가지수·개별 주식의 선물과 옵션이 한꺼번에 만기되는 날. 거래량이 몰려 흔들리기 쉬움.",r:"큰 혼란 없이 통과",m:"나스닥 +1.92%, 한 주 +5.51%",s:"cool",tag:"무난"},
- {split:"다가오는 변수"},
- {d:"12.23",w:"수 22:30",t:"11월 PCE 물가 · 3분기 GDP 확정치",x:"PCE는 연준이 목표(2%)로 삼는 물가 지표. CPI보다 금리 전망에 더 직접 연결됨.",r:"근원 PCE가 예상 이하면 인상 우려 완화",s:"next",tag:"중요"},
- {d:"12.24",w:"목",t:"크리스마스 이브 조기 폐장",x:"미국 증시가 평소보다 일찍 닫힘. 거래가 얇아 작은 뉴스에도 크게 움직일 수 있음.",s:"next",tag:"일정"},
- {d:"12.25",w:"금",t:"크리스마스 휴장",x:"미국 증시 쉬는 날.",s:"next",tag:"휴장"}];
-$("tl").innerHTML=TL.map(e=>e.split?'<li style="display:block;padding:0"><p class="split">'+esc(e.split)+'</p></li>':
- '<li><time>'+esc(e.d)+'<small>'+esc(e.w)+'</small></time><span class="dot '+(e.s==="hot"?"hit":e.s)+'"></span><div><h3>'+esc(e.t)+'<span class="tag '+(e.s==="hot"?"t-hot":e.s==="cool"?"t-ok":"t-next")+'">'+esc(e.tag)+'</span></h3><p>'+esc(e.x)+'</p>'+
- (e.r?'<p class="res"><b>'+(e.s==="next"?"오르려면":"결과")+'</b> '+esc(e.r)+'</p>':'')+(e.m?'<p class="res"><b>시장 반응</b> '+esc(e.m)+'</p>':'')+'</div></li>').join('');
+const renderTL=list=>{let split=false;$("tl").innerHTML=list.map(e=>{let pre="";if(!e.past&&!split){split=true;pre='<li style="display:block;padding:0"><p class="split">다가오는 변수</p></li>'}
+ const s=e.past?(e.tone==="hot"?"hot":"cool"):"next",tag=e.past?(e.tone==="hot"?"예상보다 뜨거움":e.result?"결과":"지남"):(e.kind==="major"?"중요":e.kind==="holiday"?"휴장":"일정");
+ return pre+'<li><time>'+esc(e.md)+'<small>'+esc(e.wd)+'</small></time><span class="dot '+(s==="hot"?"hit":s)+'"></span><div><h3>'+esc(e.name)+'<span class="tag '+(s==="hot"?"t-hot":s==="cool"?"t-ok":"t-next")+'">'+esc(tag)+'</span></h3><p>'+esc(e.what||"")+(e.glossary?' <a href="glossary/'+esc(e.glossary)+'.html" style="color:var(--sky)">자세히</a>':'')+'</p>'+
+ (e.past&&e.result?'<p class="res"><b>결과</b> '+esc(e.result)+'</p>':'')+(!e.past&&e.rise?'<p class="res"><b>오르려면</b> '+esc(e.rise)+'</p>':'')+(e.market?'<p class="res"><b>시장 반응</b> '+esc(e.market)+'</p>':'')+'</div></li>'}).join('')};
+fetch("data/forecast.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(f=>{if(!f)return;F=f;renderFive(f.five);renderTL(f.timeline);
+ $("artRain").style.display=f.icon==="rain"?"":"none";$("artSun").style.display=f.icon==="rain"||f.icon==="cloud"?"none":""}).catch(()=>{});
 
 $("twins").innerHTML=[["SPY","0.0945%","VOO","0.03%"],["SPY","0.0945%","SPYM","0.02%"],["QQQ","0.20%","QQQM","0.15%"]].map(t=>'<div class="twin"><s>'+t[0]+'</s><b>'+t[2]+'</b><span>연 '+t[1]+'에서<br>'+t[3]+'로</span></div>').join('');
 $("rank").innerHTML=[["LRCX","램리서치",86],["V","비자",84],["GOOGL","알파벳",83],["NVDA","엔비디아",82],["META","메타",81]].map(r=>'<li><span><b>'+r[0]+'</b> <span style="color:var(--mute)">'+r[1]+'</span></span><em class="num">'+r[2]+'</em></li>').join('');
@@ -360,11 +353,11 @@ const cs=$("consent");if(store("nmj-consent")!=="1"){cs.classList.add("open");$(
 $("agree").addEventListener("click",()=>{store("nmj-consent","1");cs.classList.remove("open");$("shareBtn").focus()});
 
 /* 예보 카드 */
-const text=()=>"[내미주] 12월 22일 월요일 미국장 예보: 흐림\n"+(S.ixic?"나스닥 "+fmt(S.ixic.last,2)+" ("+sgn(S.ixic.chg1d)+"%), 고점 대비 "+S.ixic.dd+"%\n":"")+(S.vix?"VIX "+fmt(S.vix.last,2)+"\n":"")+"23일 PCE 물가 주목\n투자 권유 아님";
+const text=()=>"[내미주] "+(F?F.targetLabel+": "+F.word:"")+"\n"+(S.ixic?"나스닥 "+fmt(S.ixic.last,2)+" ("+sgn(S.ixic.chg1d)+"%), 고점 대비 "+S.ixic.dd+"%\n":"")+(S.vix?"VIX "+fmt(S.vix.last,2)+"\n":"")+"23일 PCE 물가 주목\n투자 권유 아님";
 const card=()=>{const c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext("2d"),D='"Do Hyeon",sans-serif',P='"Pretendard Variable",sans-serif';
  x.fillStyle="#1D5BD8";x.fillRect(0,0,1080,1350);x.fillStyle="#FFC94A";x.beginPath();x.arc(820,300,120,0,7);x.fill();
  x.fillStyle="#fff";x.beginPath();x.moveTo(420,470);x.lineTo(860,470);x.arc(860,370,100,Math.PI/2,-Math.PI/2,true);x.arc(640,300,150,-.3,Math.PI+.4,true);x.arc(470,420,60,-Math.PI/2,Math.PI/2,true);x.fill();
- x.font="600 40px "+P;x.fillText("12월 22일 월요일 미국장 예보",80,140);x.font="320px "+D;x.fillText("흐림",64,800);
+ x.font="600 40px "+P;x.fillText(F?F.targetLabel:"",80,140);const w=F?F.word:"";x.font=(w.length>2?220:320)+"px "+D;x.fillText(w,64,800);
  x.font="600 44px "+P;[["나스닥",S.ixic],["반도체",S.sox],["VIX",S.vix]].forEach((r,i)=>{if(!r[1])return;const y=960+i*110;x.globalAlpha=.16;x.fillRect(80,y-70,920,92);x.globalAlpha=1;x.fillText(r[0],110,y);const t=r[0]==="VIX"?fmt(r[1].last,2):"고점 대비 "+r[1].dd+"%";x.fillText(t,970-x.measureText(t).width,y)});
  x.font="500 32px "+P;x.globalAlpha=.8;x.fillText("내미주 · 투자 권유 아님",80,1290);return c.toDataURL("image/png")};
 const sh=$("share");
