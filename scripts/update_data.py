@@ -82,6 +82,23 @@ def fetch_heat():
     return {"stocks": pack(HEAT_STOCKS), "sectors": pack(HEAT_SECTORS)}
 
 
+
+def fetch_cnn_fg():
+    """CNN 공포·탐욕 지수. 공개 페이지가 쓰는 JSON을 읽는다. 실패하면 None."""
+    import urllib.request
+    req = urllib.request.Request("https://production.dataviz.cnn.io/index/fearandgreed/graphdata", headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+        "Accept": "application/json", "Referer": "https://edition.cnn.com/", "Origin": "https://edition.cnn.com"})
+    d = json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
+    f = d["fear_and_greed"]
+    keys = [("market_momentum_sp500", "주가 모멘텀"), ("stock_price_strength", "주가 강도"), ("stock_price_breadth", "주가 폭"),
+            ("put_call_options", "풋/콜 옵션"), ("market_volatility_vix", "시장 변동성"), ("safe_haven_demand", "안전자산 수요"),
+            ("junk_bond_demand", "정크본드 수요")]
+    parts = [{"name": n, "v": round(d[k]["score"]), "rating": d[k].get("rating")} for k, n in keys if k in d and "score" in d[k]]
+    return {"score": round(f["score"]), "rating": f.get("rating"), "time": f.get("timestamp"),
+            "prev": {k: round(f[k]) for k in ("previous_close", "previous_1_week", "previous_1_month", "previous_1_year") if f.get(k) is not None},
+            "parts": parts}
+
 def fetch_yahoo(ticker, period, interval):
     t = yf.Ticker(ticker)
     df = t.history(period=period, interval=interval, auto_adjust=False)
@@ -191,7 +208,14 @@ def main():
     except Exception as e:  # noqa: BLE001
         failed.append(f"heat: {e}")
 
+    cnn = old.get("cnnfg")
+    try:
+        cnn = fetch_cnn_fg()
+    except Exception as e:  # noqa: BLE001
+        failed.append(f"cnnfg: {e}")
+
     out = {
+        "cnnfg": cnn,
         "heat": heatmap,
         "updated": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
         "failed": failed,
