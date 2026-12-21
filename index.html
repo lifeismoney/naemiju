@@ -109,6 +109,8 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 .plot{margin-top:14px;background:var(--sheet);border-radius:18px;padding:8px 4px 4px}
 .plot svg{display:block;width:100%;height:auto}
 .cap{font-size:14px;color:var(--mute);margin-top:10px}
+.tvbtn{margin-top:14px;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--sky);background:none;color:var(--sky);font-weight:700;font-size:15px}
+.tvbox{margin-top:14px;height:min(560px,75vh);border-radius:18px;overflow:hidden;background:var(--sheet)}
 .fall{list-style:none;padding:0;margin:0}
 .fall li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 0;border-bottom:1px solid var(--rule)}
 .fall li:first-child{padding-top:4px}
@@ -128,6 +130,8 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
         <div class="seg" role="tablist" id="seg" aria-label="차트 고르기"></div>
         <figure class="plot" id="mainFig"></figure>
         <p class="cap" id="mainCap"></p>
+        <button type="button" class="tvbtn" id="tvBtn" aria-expanded="false" aria-controls="tvBox">트레이딩뷰로 자세히 보기 (일봉·주봉·지표)</button>
+        <div class="tvbox" id="tvBox" hidden></div>
       </div>
       <div>
         <p style="font-weight:700;margin-bottom:6px">고점에서 얼마나 내려왔나</p>
@@ -372,7 +376,7 @@ function plot(fig,s,o){o=o||{};
 /* 데이터 연결 */
 const TABS=[["ixic","나스닥"],["sox","반도체"],["nvda","엔비디아"],["avgo","브로드컴"]];
 let S={};
-const show=k=>{const s=S[k];if(!s)return;plot($("mainFig"),s);
+const show=k=>{const s=S[k];if(!s)return;CUR=k;if(TVOPEN)loadTV();plot($("mainFig"),s);
  $("mainCap").textContent=s.name+" "+fmt(s.last,2)+", "+md(s.asOf)+" 하루 "+sgn(s.chg1d)+"%. 1년 고점 "+fmt(s.high,2)+"("+md(s.highDate)+")보다 "+Math.abs(s.dd)+"% 아래.";
  for(const b of $("seg").children)b.setAttribute("aria-selected",b.dataset.k===k)};
 $("seg").innerHTML=TABS.map((t,i)=>'<button role="tab" type="button" data-k="'+t[0]+'" aria-selected="'+(i===0)+'">'+t[1]+'</button>').join("");
@@ -458,6 +462,15 @@ function renderMood(f){const m=f.mood,t=f.track,l=f.live;if(!m&&!t)return;$("moo
  const rows=(l&&l.n?l.recent.map(r=>({date:r.target,icon:r.score>=3?"sun":r.score>=1?"part":r.score>=-1?"cloud":"rain",word:r.word,chg:r.chg,hit:r.hit})):[]).concat(t?t.recent:[]).slice(0,7);
  $("recList").innerHTML=rows.map(r=>`<li><span>${md(r.date)}</span>${icon(r.icon)}<span>${esc(r.word)} · 나스닥 ${r.chg>0?"+":""}${r.chg}%</span><span class="${r.hit?"ok":"no"}">${r.hit?"적중":"빗나감"}</span></li>`).join("")}
 fetch("data/forecast.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(f=>{if(f)renderMood(f)}).catch(()=>{});
+
+/* 트레이딩뷰 차트: 버튼을 눌렀을 때만 불러온다 */
+let CUR="ixic",TVOPEN=false;
+const TVSYM={ixic:"NASDAQ:IXIC",sox:"NASDAQ:SOX",spx:"SP:SPX",nvda:"NASDAQ:NVDA",avgo:"NASDAQ:AVGO"};
+function loadTV(){const box=$("tvBox");box.innerHTML='<div class="tradingview-widget-container" style="height:100%;width:100%"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div>';
+ const sc=document.createElement("script");sc.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";sc.async=true;
+ sc.text=JSON.stringify({autosize:true,symbol:TVSYM[CUR]||"NASDAQ:IXIC",interval:"D",timezone:"Asia/Seoul",theme:document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light",style:"1",locale:"kr",allow_symbol_change:true,hide_side_toolbar:false,calendar:false,support_host:"https://www.tradingview.com"});
+ box.firstChild.appendChild(sc)}
+$("tvBtn").addEventListener("click",()=>{TVOPEN=!TVOPEN;$("tvBox").hidden=!TVOPEN;$("tvBtn").setAttribute("aria-expanded",TVOPEN);$("tvBtn").textContent=TVOPEN?"트레이딩뷰 차트 닫기":"트레이딩뷰로 자세히 보기 (일봉·주봉·지표)";if(TVOPEN)loadTV();else $("tvBox").innerHTML=""});
 }
 </script>
 </body>
