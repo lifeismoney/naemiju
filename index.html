@@ -112,7 +112,7 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 .tvbtn{margin-top:14px;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--sky);background:none;color:var(--sky);font-weight:700;font-size:15px}
 .tvnote{font-size:13.5px;color:var(--mute);margin-top:10px}
 .heat div{cursor:pointer}
-.tvbox{margin-top:10px;height:min(560px,75vh);border-radius:18px;overflow:hidden;background:var(--sheet)}
+.tvbox{margin-top:10px;height:min(520px,70vh);border-radius:18px;overflow:hidden;background:var(--sheet)}
 .fall{list-style:none;padding:0;margin:0}
 .fall li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 0;border-bottom:1px solid var(--rule)}
 .fall li:first-child{padding-top:4px}
@@ -126,14 +126,13 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 <main>
 <section class="band" aria-labelledby="obsH">
   <div class="in">
-    <div class="hd"><h2 id="obsH">관측소</h2><p id="obsMeta">1년 종가 기준, 빨간 점선이 1년 고점</p></div>
+    <div class="hd"><h2 id="obsH">관측소</h2><p id="obsMeta">트레이딩뷰 차트, 일봉·주봉 전환과 지표 추가 가능</p></div>
     <div class="obs">
       <div>
         <div class="seg" role="tablist" id="seg" aria-label="차트 고르기"></div>
-        <figure class="plot" id="mainFig"></figure>
+        <figure class="plot" id="mainFig" hidden></figure><p class="tvnote" id="mainNote" hidden></p><div class="tvbox tvlive" id="mainTV" data-sym="NASDAQ:QQQ"></div>
         <p class="cap" id="mainCap"></p>
-        <button type="button" class="tvbtn" data-tv="main" aria-expanded="false">트레이딩뷰로 자세히 보기 (일봉·주봉·지표)</button>
-        <p class="tvnote" hidden></p><div class="tvbox" hidden></div>
+
       </div>
       <div>
         <p style="font-weight:700;margin-bottom:6px">고점에서 얼마나 내려왔나</p>
@@ -254,8 +253,8 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
   <div class="in">
     <div class="hd"><h2 id="moneyH">돈의 흐름</h2><p>환율이 내려가면 원화 강세, 금리가 내려가면 성장주에 우호적</p></div>
     <div class="money">
-      <div><h3>원달러 환율 5년</h3><figure class="plot" id="fxFig"></figure><button type="button" class="tvbtn" data-tv="FX_IDC:USDKRW" data-note="" aria-expanded="false">트레이딩뷰로 자세히 보기</button><p class="tvnote" hidden></p><div class="tvbox" hidden></div></div>
-      <div><h3>미국채 10년물 금리 1년</h3><figure class="plot" id="tyFig"></figure><button type="button" class="tvbtn" data-tv="NASDAQ:TLT" data-note="금리 자체는 위젯에서 제공되지 않아 미국 장기채 ETF(TLT)로 표시. 금리가 오르면 TLT는 내려감." aria-expanded="false">트레이딩뷰로 자세히 보기</button><p class="tvnote" hidden></p><div class="tvbox" hidden></div></div>
+      <div><h3>원달러 환율</h3><figure class="plot" id="fxFig" hidden></figure><div class="tvbox tvlive" data-sym="FX_IDC:USDKRW" style="height:420px"></div></div>
+      <div><h3>미국채 장기 금리 (TLT로 보기)</h3><figure class="plot" id="tyFig" hidden></figure><p class="tvnote">금리 자체는 위젯에서 제공되지 않아 미국 장기채 ETF(TLT)로 표시. 금리가 오르면 TLT는 내려감.</p><div class="tvbox tvlive" data-sym="NASDAQ:TLT" style="height:420px"></div></div>
     </div>
     <div class="rates" id="rates"></div>
   </div>
@@ -271,8 +270,8 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 .ref .lead{font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.2}
 .ref p.m{color:var(--mute);font-size:14.5px;margin-top:6px}
 .twin{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--rule)}
-.twin s{color:var(--mute);text-decoration-thickness:1.5px}
-.twin b{font-size:18px;color:var(--sky)}
+.twin{flex-wrap:wrap}.twin small{flex-basis:100%;color:var(--mute);font-size:13px;margin-top:-6px}.twin.best b::after{content:"최저";font-size:11.5px;font-weight:700;color:#fff;background:var(--sky);border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:2px}.tg{font-weight:700;font-size:15px;margin:16px 0 2px;color:var(--ink)}.tg:first-child{margin-top:0}
+.twin b{font-size:18px;color:var(--ink)}.twin.best b{color:var(--sky)}
 .twin span{margin-left:auto;font-size:14px;color:var(--mute);text-align:right}
 .rank{list-style:none;padding:0;margin:0;counter-reset:r}
 .rank li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule);counter-increment:r}
@@ -286,7 +285,7 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
     <div class="ref">
       <div><h3>지금과 닮은 과거 <span class="ex">예시</span></h3><p class="lead">2018년 10월, 87% 닮음</p><p class="m">금리 인상 중 반도체 조정. 그 뒤 한 달 나스닥 +4.8%, 석 달 +9.6%. 과거 흐름은 미래를 보장하지 않음.</p>
         <p class="m" style="margin-top:14px">12월 마지막 5거래일과 1월 첫 2거래일은 산타랠리 구간으로 불림. 올해는 24일 조기 폐장, 25일 휴장.</p></div>
-      <div><h3>같은 지수, 더 싼 ETF</h3><div id="twins"></div><p class="m">운용사 공시 연 보수. 거래량과 호가 차이는 따로 확인.</p></div>
+      <div><h3>같은 지수, 더 싼 ETF</h3><div id="twins"></div><p class="m" id="twinsM"></p></div>
       <div><h3>체력 점수 상위 <span class="ex">예시</span></h3><ol class="rank" id="rank"></ol><p class="m">주주환원, 성장, 가격, 재무 각 25점. 매수 추천이 아님.</p></div>
     </div>
   </div>
@@ -350,7 +349,7 @@ const renderTL=list=>{let split=false;$("tl").innerHTML=list.map(e=>{let pre="";
 fetch("data/forecast.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(f=>{if(!f)return;F=f;renderFive(f.five);renderTL(f.timeline);
  $("artRain").style.display=f.icon==="rain"?"":"none";$("artSun").style.display=f.icon==="rain"||f.icon==="cloud"?"none":""}).catch(()=>{});
 
-$("twins").innerHTML=[["SPY","0.0945%","VOO","0.03%"],["SPY","0.0945%","SPYM","0.02%"],["QQQ","0.20%","QQQM","0.15%"]].map(t=>'<div class="twin"><s>'+t[0]+'</s><b>'+t[2]+'</b><span>연 '+t[1]+'에서<br>'+t[3]+'로</span></div>').join('');
+fetch("data/etfs.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;$("twins").innerHTML=d.groups.map(g=>'<p class="tg">'+esc(g.index)+'</p>'+g.funds.map((f,i)=>'<div class="twin'+(i?'':' best')+'"><b>'+esc(f.t)+'</b><span>연 '+esc(f.fee)+'</span>'+(f.note?'<small>'+esc(f.note)+'</small>':'')+'</div>').join('')).join('');$("twinsM").textContent="운용사 공시 연 보수, "+(+d.checked.slice(5,7))+"월 "+(+d.checked.slice(8))+"일 확인. 위가 가장 쌈. 새로 나온 ETF는 규모가 작아 호가 차이가 클 수 있음. 이미 가진 걸 팔고 갈아타면 세금이 생길 수 있음."}).catch(()=>{});
 $("rank").innerHTML=[["LRCX","램리서치",86],["V","비자",84],["GOOGL","알파벳",83],["NVDA","엔비디아",82],["META","메타",81]].map(r=>'<li><span><b>'+r[0]+'</b> <span style="color:var(--mute)">'+r[1]+'</span></span><em class="num">'+r[2]+'</em></li>').join('');
 
 /* 선 차트 */
@@ -378,7 +377,7 @@ function plot(fig,s,o){o=o||{};
 /* 데이터 연결 */
 const TABS=[["ixic","나스닥"],["sox","반도체"],["nvda","엔비디아"],["avgo","브로드컴"]];
 let S={};
-const show=k=>{const s=S[k];if(!s)return;CUR=k;{const b=TVOPEN_MAIN();if(b)tvOpen(b)}plot($("mainFig"),s);
+const show=k=>{const s=S[k];if(!s)return;CUR=k;if(typeof setMain==="function")setMain();plot($("mainFig"),s);
  $("mainCap").textContent=s.name+" "+fmt(s.last,2)+", "+md(s.asOf)+" 하루 "+sgn(s.chg1d)+"%. 1년 고점 "+fmt(s.high,2)+"("+md(s.highDate)+")보다 "+Math.abs(s.dd)+"% 아래.";
  for(const b of $("seg").children)b.setAttribute("aria-selected",b.dataset.k===k)};
 $("seg").innerHTML=TABS.map((t,i)=>'<button role="tab" type="button" data-k="'+t[0]+'" aria-selected="'+(i===0)+'">'+t[1]+'</button>').join("");
@@ -398,7 +397,7 @@ function apply(m){S=m.series||{};
  const r=(k,lab,f)=>S[k]?'<div class="rate"><p>'+lab+'</p><b class="num">'+f(S[k].last)+'</b><small class="'+(S[k].chg1d>=0?"up":"dn")+'">하루 '+sgn(S[k].chg1d)+'%</small></div>':'';
  $("rates").innerHTML=r("us2y","미국채 2년",v=>v.toFixed(2)+"%")+(S.spread?'<div class="rate"><p>장단기 금리차</p><b class="num">'+sgn(S.spread.last.toFixed(2))+'%p</b><small>'+(S.spread.last<0?"역전, 침체 신호로 봄":"플러스면 정상")+'</small></div>':'')+r("wti","WTI 유가",v=>"$"+fmt(v,2))+r("gold","금",v=>"$"+fmt(v,0));
  if(S.vix){thermo(S.vix.last);$("vixV").textContent=fmt(S.vix.last,2);$("vixT").textContent="하루 "+sgn(S.vix.chg1d)+"%. "+(S.vix.last>=30?"패닉 구간":S.vix.last>=20?"경계 구간":"20 아래로 내려와 안정")+"."}
- $("obsMeta").textContent=m.updated+" 갱신, 1년 종가 기준, 빨간 점선이 1년 고점";
+ $("obsMeta").textContent="트레이딩뷰 차트, 일봉·주봉 전환과 지표 추가 가능. 오른쪽 숫자는 "+m.updated+" 갱신";
 }
 fetch("data/market.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(m=>{if(m)apply(m)}).catch(()=>{});
 
@@ -473,12 +472,10 @@ function tvInto(box,symbol){box.innerHTML='<div class="tradingview-widget-contai
  const sc=document.createElement("script");sc.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";sc.async=true;
  sc.text=JSON.stringify({autosize:true,symbol,interval:"D",timezone:"Asia/Seoul",theme:tvTheme(),style:"1",locale:"kr",allow_symbol_change:true,calendar:false,support_host:"https://www.tradingview.com"});
  box.firstChild.appendChild(sc)}
-function tvTarget(btn){if(btn.dataset.tv==="main"){const m=TVSYM[CUR]||TVSYM.ixic;return m}return[btn.dataset.tv,btn.dataset.note||""]}
-function tvOpen(btn){const box=btn.parentNode.querySelector(".tvbox"),note=btn.parentNode.querySelector(".tvnote"),[sym,n]=tvTarget(btn);note.textContent=n;note.hidden=!n;box.hidden=false;tvInto(box,sym)}
-document.querySelectorAll(".tvbtn").forEach(btn=>btn.addEventListener("click",()=>{const open=btn.getAttribute("aria-expanded")!=="true";btn.setAttribute("aria-expanded",open);
- btn.textContent=open?"트레이딩뷰 차트 닫기":(btn.dataset.tv==="main"?"트레이딩뷰로 자세히 보기 (일봉·주봉·지표)":"트레이딩뷰로 자세히 보기");
- if(open)tvOpen(btn);else{const box=btn.parentNode.querySelector(".tvbox");box.innerHTML="";box.hidden=true;btn.parentNode.querySelector(".tvnote").hidden=true}}));
-const TVOPEN_MAIN=()=>{const b=document.querySelector('.tvbtn[data-tv="main"]');return b&&b.getAttribute("aria-expanded")==="true"?b:null};
+function setMain(){const [sym,n]=TVSYM[CUR]||TVSYM.ixic,box=$("mainTV");$("mainNote").textContent=n;$("mainNote").hidden=!n;box.dataset.sym=sym;if(box.dataset.loaded)tvInto(box,sym)}
+const tvIO=("IntersectionObserver" in window)?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!e.target.dataset.loaded){e.target.dataset.loaded=1;tvInto(e.target,e.target.dataset.sym);tvIO.unobserve(e.target)}}),{rootMargin:"300px"}):null;
+document.querySelectorAll(".tvlive").forEach(b=>tvIO?tvIO.observe(b):(b.dataset.loaded=1,tvInto(b,b.dataset.sym)));
+setMain();
 /* 히트맵 칸을 누르면 그 종목 차트 */
 const tvm=document.createElement("div");tvm.className="modal";tvm.setAttribute("role","dialog");tvm.setAttribute("aria-modal","true");
 tvm.innerHTML='<div class="box" style="max-width:960px;width:100%"><h2 id="tvmH" style="font-size:24px"></h2><div class="tvbox" id="tvmBox" style="height:min(560px,70vh)"></div><button class="pb alt" type="button" id="tvmClose">닫기</button></div>';
