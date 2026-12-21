@@ -593,7 +593,9 @@ const INAPP=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/i
   if(IOS&&!STANDALONE)return say("아이폰은 먼저 홈 화면에 추가한 뒤, 홈 화면의 내미주 앱에서 이 버튼을 눌러 주세요.");
   if(!ok)return say("이 브라우저는 알림을 지원하지 않아요.");
   pb.disabled=true;let step="권한";const T=(p,ms,name)=>{step=name;pb.textContent="설정 중… ("+name+")";return Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error(name+" 시간 초과")),ms))])};
-  try{const perm=await T(Notification.requestPermission(),60000,"알림 허용");if(perm!=="granted"){say("알림이 허용되지 않았어요. 브라우저 설정에서 naemiju.com 알림을 허용해 주세요.");throw 0}
+  try{const GUIDE=STANDALONE?"휴대폰 설정 → 애플리케이션 → 내미주 → 알림을 켠 뒤 다시 눌러 주세요.":"브라우저 메뉴 → 설정 → 사이트 설정 → 알림에서 naemiju.com을 허용한 뒤 다시 눌러 주세요.";
+   if(Notification.permission==="denied"){say("알림이 꺼져 있어요. "+GUIDE);throw 0}
+   const perm=await T(Notification.requestPermission(),15000,"알림 허용").catch(e=>{say("알림 허용 창이 뜨지 않았어요. "+GUIDE);throw 0});if(perm!=="granted"){say("알림이 허용되지 않았어요. "+GUIDE);throw 0}
    const reg=await T(navigator.serviceWorker.register("/sw.js").then(()=>navigator.serviceWorker.ready),20000,"앱 준비");
    const {initializeApp}=await T(import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),20000,"모듈");
    const {getMessaging,getToken}=await T(import("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js"),20000,"모듈");
