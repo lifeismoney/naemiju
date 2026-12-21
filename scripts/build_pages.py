@@ -65,8 +65,13 @@ def sgn(v):
     return f"+{v}" if v > 0 else f"{v}"
 
 
-def page(title, desc, path, body, extra_head=""):
+AD_UNIT = ('<aside class="adwrap"><p class="adlab">광고</p><ins class="adsbygoogle" style="display:block" '
+           'data-ad-client="ca-pub-9320999173846147" data-ad-slot="8914497099" data-ad-format="auto" data-full-width-responsive="true"></ins>'
+           '<script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></aside>')
+
+def page(title, desc, path, body, extra_head="", ads=True):
     url = f"{SITE}/{path}"
+    ad = AD_UNIT if ads else ""
     return f"""<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
@@ -93,10 +98,11 @@ p{{margin:0 0 14px}}.lede{{font-size:19px;font-weight:600}}.mute{{color:var(--mu
 table{{width:100%;border-collapse:collapse;background:var(--sheet);border-radius:12px;overflow:hidden;font-size:16px}}th,td{{padding:10px 12px;border-bottom:1px solid var(--rule);text-align:right}}th:first-child,td:first-child{{text-align:left}}th{{font-size:14px;color:var(--mute);font-weight:600}}
 .up{{color:var(--up)}}.dn{{color:var(--dn)}}a{{color:var(--sky)}}ul.list{{padding-left:20px}}ul.list li{{margin:6px 0}}
 .cta{{display:inline-block;margin-top:18px;background:var(--sky);color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:24px}}
+.adwrap{{margin-top:40px}}.adlab{{font-size:12px;color:var(--mute);margin:0 0 6px}}.adwrap:has(ins[data-ad-status="unfilled"]){{display:none}}
 footer{{border-top:1px solid var(--rule);color:var(--mute);font-size:14px;padding:24px 0 40px}}
 </style></head><body>
 <header><div><a href="{SITE}/">내미주</a><nav><a href="{SITE}/forecast/">날짜별 기록</a><a href="{SITE}/glossary/">용어 설명</a></nav></div></header>
-<main>{body}</main>
+<main>{body}{ad}</main>
 <footer><div><a href="{SITE}/about.html">내미주 소개</a> · <a href="{SITE}/privacy.html">개인정보처리방침</a><br>내미주는 투자 권유가 아닙니다. 숫자는 공개 데이터(Yahoo Finance, 미국 재무부)로 자동 계산했으며 늦거나 틀릴 수 있습니다.</div></footer>
 </body></html>
 """
@@ -197,7 +203,7 @@ def main():
 
     for slug, (t, lead, secs) in STATIC.items():
         body = f"<h1>{e(t.split(' | ')[0].split(' · ')[0])}</h1><p class=\"lede\">{e(lead)}</p>" + "".join(f"<h2>{e(h)}</h2>" + "".join(f"<p>{e(p)}</p>" for p in ps) for h, ps in secs)
-        (ROOT / f"{slug}.html").write_text(page(t, lead, f"{slug}.html", body), encoding="utf-8")
+        (ROOT / f"{slug}.html").write_text(page(t, lead, f"{slug}.html", body, ads=False), encoding="utf-8")
 
     # 메인 페이지 정적 요약
     idx = ROOT / "index.html"
