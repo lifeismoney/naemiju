@@ -32,6 +32,11 @@ jobs:
       - run: python scripts/update_data.py
       - run: python scripts/build_pages.py
       - run: python scripts/card.py
+      - name: 아침 예보 알림
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: pip install -q google-auth requests && python scripts/push.py
       - name: 바뀐 데이터 커밋
         run: |
           git config user.name "naemiju-bot"
