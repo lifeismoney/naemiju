@@ -253,8 +253,8 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
   <div class="in">
     <div class="hd"><h2 id="moneyH">돈의 흐름</h2><p>환율이 내려가면 원화 강세, 금리가 내려가면 성장주에 우호적</p></div>
     <div class="money">
-      <div><h3>원달러 환율</h3><figure class="plot" id="fxFig" hidden></figure><div class="tvbox tvlive" data-sym="FX_IDC:USDKRW" style="height:420px"></div></div>
-      <div><h3>미국채 장기 금리 (TLT로 보기)</h3><figure class="plot" id="tyFig" hidden></figure><p class="tvnote">금리 자체는 위젯에서 제공되지 않아 미국 장기채 ETF(TLT)로 표시. 금리가 오르면 TLT는 내려감.</p><div class="tvbox tvlive" data-sym="NASDAQ:TLT" style="height:420px"></div></div>
+      <div><h3>원달러 환율</h3><figure class="plot" id="fxFig" hidden></figure><div class="tvbox tvlive" data-sym="FX_IDC:USDKRW" style="height:420px"></div><p class="tvnote">달러 1개를 사는 데 드는 원화. 오르면 원화 약세.</p></div>
+      <div><h3>미국채 장기 금리 (TLT로 보기)</h3><figure class="plot" id="tyFig" hidden></figure><div class="tvbox tvlive" data-sym="NASDAQ:TLT" style="height:420px"></div><p class="tvnote">금리 자체는 위젯 제공이 안 돼 미국 장기채 ETF(TLT)로 표시. 금리가 오르면 TLT는 내려감.</p></div>
     </div>
     <div class="rates" id="rates"></div>
   </div>
@@ -283,10 +283,10 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
   <div class="in">
     <div class="hd"><h2 id="refH">참고 자료</h2></div>
     <div class="ref">
-      <div><h3>지금과 닮은 과거 <span class="ex">예시</span></h3><p class="lead">2018년 10월, 87% 닮음</p><p class="m">금리 인상 중 반도체 조정. 그 뒤 한 달 나스닥 +4.8%, 석 달 +9.6%. 과거 흐름은 미래를 보장하지 않음.</p>
-        <p class="m" style="margin-top:14px">12월 마지막 5거래일과 1월 첫 2거래일은 산타랠리 구간으로 불림. 올해는 24일 조기 폐장, 25일 휴장.</p></div>
+      <div><h3>지금과 닮은 과거</h3><div id="sim"><p class="m">불러오는 중</p></div>
+        <p class="m" id="santa" style="margin-top:14px">12월 마지막 5거래일과 1월 첫 2거래일은 산타랠리 구간으로 불림. 올해는 24일 조기 폐장, 25일 휴장.</p></div>
       <div><h3>같은 지수, 더 싼 ETF</h3><div id="twins"></div><p class="m" id="twinsM"></p></div>
-      <div><h3>체력 점수 상위 <span class="ex">예시</span></h3><ol class="rank" id="rank"></ol><p class="m">주주환원, 성장, 가격, 재무 각 25점. 매수 추천이 아님.</p></div>
+      <div><h3>체력 점수 상위</h3><ol class="rank" id="rank"></ol><p class="m" id="rankM">주주환원, 성장, 가격, 재무 각 25점. 매수 추천이 아님.</p></div>
     </div>
   </div>
 </section>
@@ -350,7 +350,15 @@ fetch("data/forecast.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(
  $("artRain").style.display=f.icon==="rain"?"":"none";$("artSun").style.display=f.icon==="rain"||f.icon==="cloud"?"none":""}).catch(()=>{});
 
 fetch("data/etfs.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;$("twins").innerHTML=d.groups.map(g=>'<p class="tg">'+esc(g.index)+'</p>'+g.funds.map((f,i)=>'<div class="twin'+(i?'':' best')+'"><b>'+esc(f.t)+'</b><span>연 '+esc(f.fee)+'</span>'+(f.note?'<small>'+esc(f.note)+'</small>':'')+'</div>').join('')).join('');$("twinsM").textContent="운용사 공시 연 보수, "+(+d.checked.slice(5,7))+"월 "+(+d.checked.slice(8))+"일 확인. 위가 가장 쌈. 새로 나온 ETF는 규모가 작아 호가 차이가 클 수 있음. 이미 가진 걸 팔고 갈아타면 세금이 생길 수 있음."}).catch(()=>{});
-$("rank").innerHTML=[["LRCX","램리서치",86],["V","비자",84],["GOOGL","알파벳",83],["NVDA","엔비디아",82],["META","메타",81]].map(r=>'<li><span><b>'+r[0]+'</b> <span style="color:var(--mute)">'+r[1]+'</span></span><em class="num">'+r[2]+'</em></li>').join('');
+fetch("data/weekly.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(w=>{if(!w)return;
+ const md=d=>d.slice(0,4)+"년 "+(+d.slice(5,7))+"월",sg=v=>(v>0?"+":"")+v+"%";
+ const S=w.similar;if(S&&S.matches&&S.matches.length){const m=S.matches[0];
+  $("sim").innerHTML='<p class="lead">'+md(m.end)+', '+m.sim+'% 닮음</p><p class="m">나스닥의 최근 '+S.window+'거래일 흐름과 모양이 가장 비슷했던 구간('+S.from.slice(0,4)+'년 이후). 그 뒤 한 달 '+sg(m.d21)+', 석 달 '+sg(m.d63)+'.</p>'+
+  '<ol class="rank" style="margin-top:10px">'+S.matches.slice(1).map(x=>'<li><span>'+md(x.end)+' <span style="color:var(--mute)">'+x.sim+'% 닮음</span></span><em class="num" style="font-size:15px">석 달 '+sg(x.d63)+'</em></li>').join('')+'</ol>'+
+  '<p class="m">닮은 3개 구간 평균: 한 달 '+sg(S.avg.d21)+', 석 달 '+sg(S.avg.d63)+'. 과거 흐름은 미래를 보장하지 않음. 매주 월요일 갱신.</p>'}
+ const H=w.health;if(H&&H.top){$("rank").innerHTML=H.top.map(r=>'<li title="주주환원 '+r.shr+' · 성장 '+r.grw+' · 가격 '+r.val+' · 재무 '+r.fin+'"><span><b>'+esc(r.t)+'</b> <span style="color:var(--mute)">'+esc(r.n)+'</span><small style="display:block;color:var(--mute);font-size:12.5px">환원 '+r.shr+' · 성장 '+r.grw+' · 가격 '+r.val+' · 재무 '+r.fin+'</small></span><em class="num">'+r.total+'</em></li>').join('');
+  $("rankM").textContent="미국 대형주 "+H.n+"개를 주주환원(배당+자사주), 성장(매출·이익), 가격(예상 PER·PEG), 재무(ROE·현금흐름·부채) 각 25점으로 서로 비교한 상대 점수. "+(+w.updated.slice(5,7))+"월 "+(+w.updated.slice(8))+"일 갱신, 매주 월요일. 매수 추천이 아님."}}).catch(()=>{});
+{const t=new Date(),m=t.getMonth(),d=t.getDate();if(!((m===11&&d>=15)||(m===0&&d<=6))){const e=$("santa");if(e)e.hidden=true}}
 
 /* 선 차트 */
 function plot(fig,s,o){o=o||{};

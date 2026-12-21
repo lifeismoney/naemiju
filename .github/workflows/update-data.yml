@@ -37,4 +37,4 @@ jobs:
           git config user.email "naemiju-bot@users.noreply.github.com"
           git add -A data index.html forecast glossary about.html privacy.html sitemap.xml robots.txt rss.xml events.ics
           git diff --cached --quiet || git commit -m "데이터 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
-          git push
+          git pull --rebase -q && git push
