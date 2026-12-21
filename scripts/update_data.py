@@ -214,6 +214,14 @@ def main():
     except Exception as e:  # noqa: BLE001
         failed.append(f"cnnfg: {e}")
 
+    if cnn and cnn.get("time"):
+        hp = OUT.parent / "fg_history.json"
+        hist = json.loads(hp.read_text(encoding="utf-8")) if hp.exists() else {}
+        us_day = (datetime.fromisoformat(cnn["time"].replace("Z", "+00:00")) - timedelta(hours=5)).strftime("%Y-%m-%d")
+        lab = {"extreme fear": "극단적 공포", "fear": "공포", "neutral": "중립", "greed": "탐욕", "extreme greed": "극단적 탐욕"}
+        hist[us_day] = {"score": cnn["score"], "label": lab.get(cnn.get("rating"), cnn.get("rating"))}
+        hp.write_text(json.dumps(dict(sorted(hist.items())[-400:]), ensure_ascii=False, indent=0), encoding="utf-8")
+
     out = {
         "cnnfg": cnn,
         "heat": heatmap,

@@ -136,6 +136,77 @@ def map_cafe(days):
 
 
 
+EVENTS = []
+FG_HIST = {}
+
+
+def context_html(m, iso):
+    """그날 기록을 두껍게: 흐름, 예보 채점, 그날 일정, 다음 일정, 심리, 관련 용어."""
+    S = m["series"]
+    nq = S["ixic"]
+    d, c = nq["dates"], nq["close"]
+    i = d.index(iso)
+    out = []
+    # 1) 흐름으로 보면
+    lines = []
+    if i >= 5:
+        w5 = (c[i] / c[i - 5] - 1) * 100
+        lines.append(f"최근 5거래일 나스닥은 {sgn(round(w5, 2))}% 움직였습니다.")
+    if i >= 49:
+        ma = sum(c[i - 49:i + 1]) / 50
+        gap = (c[i] / ma - 1) * 100
+        lines.append(f"50일 평균({fmt(ma, 0)})보다 {abs(round(gap, 1))}% {'위' if gap >= 0 else '아래'}에 있어 {'중기 추세는 살아 있는 편' if gap >= 0 else '중기 추세는 꺾인 상태'}입니다.")
+    sn, sp = snapshot(nq, iso), snapshot(nq, d[i - 5]) if i >= 6 else None
+    if sn and sp:
+        diff = round(sn["dd"] - sp["dd"], 1)
+        lines.append(f"고점 대비 하락률은 일주일 전 {sp['dd']}%에서 {sn['dd']}%로 {'좁혀졌습니다' if diff > 0 else '벌어졌습니다' if diff < 0 else '그대로입니다'}.")
+    if lines:
+        out.append("<h2>흐름으로 보면</h2><p>" + e(" ".join(lines)) + "</p>")
+    # 2) 이 날 예보 채점 (전날까지 데이터로 같은 규칙 적용)
+    if i >= 60:
+        vix = dict(zip(S.get("vix", {}).get("dates", []), S.get("vix", {}).get("close", [])))
+        hist = c[:i]
+        dd = (hist[-1] / max(hist[-250:]) - 1) * 100
+        sc = forecast.rule_score(hist, vix.get(d[i - 1]), dd)
+        sky = next(x for x in forecast.SKY if sc >= x[0])
+        chg = round((c[i] / c[i - 1] - 1) * 100, 2)
+        hit = forecast.judge(sc, chg)
+        out.append(f'<h2>이 날 예보 채점</h2><p>전날까지의 데이터로 내미주 규칙을 적용하면 이 날 예보는 <b>{e(sky[1])}</b>(점수 {sc:+d}). 실제 나스닥은 {sgn(chg)}%였고 결과는 <b>{"적중" if hit else "빗나감"}</b>입니다.</p>'
+                   f'<p class="mute">채점 기준: 맑음·구름 조금은 상승, 비·폭우는 하락, 흐림은 ±1% 안이면 적중. 하루 방향은 맞히기 어려워 참고용입니다.</p>')
+    # 3) 이 날 일정
+    today = [x for x in EVENTS if x.get("date") == iso]
+    if today:
+        li = []
+        for x in today:
+            bits = [f"<b>{e(x['name'])}</b>" + (f" ({e(x['time'])})" if x.get("time") else "")]
+            if x.get("what"):
+                bits.append(e(x["what"]))
+            if x.get("result"):
+                bits.append("결과: " + e(x["result"]))
+            if x.get("glossary"):
+                bits.append(f'<a href="{SITE}/glossary/{x["glossary"]}.html">용어 설명</a>')
+            li.append("<li>" + " ".join(bits) + "</li>")
+        out.append("<h2>이 날 일정</h2><ul>" + "".join(li) + "</ul>")
+    # 4) 다음 주요 일정
+    nxt = [x for x in EVENTS if x.get("date", "") > iso and x.get("kind") == "major"][:2]
+    if nxt:
+        out.append("<h2>다음에 볼 일정</h2><ul>" + "".join(
+            f'<li>{int(x["date"][5:7])}월 {int(x["date"][8:])}일 {e(x.get("time", ""))} <b>{e(x["name"])}</b>' + (f' · 좋게 볼 조건: {e(x["rise"])}' if x.get("rise") else "") + "</li>" for x in nxt) + "</ul>")
+    # 5) 심리
+    fg = FG_HIST.get(iso)
+    if fg:
+        out.append(f'<h2>시장 심리</h2><p>CNN 공포·탐욕 지수 {fg["score"]}({e(fg.get("label", ""))}). 0에 가까울수록 공포, 100에 가까울수록 탐욕입니다.</p>')
+    # 6) 관련 용어
+    terms = [("drawdown", "고점 대비 하락률"), ("vix", "VIX 공포지수")] + [(x["glossary"], x["name"]) for x in today if x.get("glossary")]
+    seen, li = set(), []
+    for k, n in terms:
+        if k not in seen:
+            seen.add(k)
+            li.append(f'<a href="{SITE}/glossary/{k}.html">{e(n)}</a>')
+    out.append('<h2>함께 보면 좋은 설명</h2><p>' + " · ".join(li) + "</p>")
+    return "\n".join(out)
+
+
 def cafe_html(iso):
     posts = CAFE_BY_DAY.get(iso)
     if not posts:
@@ -191,6 +262,7 @@ def day_page(m, iso, prev_iso, next_iso):
 <h2>금리와 원자재</h2>
 <p>{e("미국채 금리 " + ", ".join(rates) + "." if rates else "")} {e(", ".join(others) + "." if others else "")}</p>
 <p class="mute">금리가 오르면 성장주에 부담, 내리면 우호적으로 받아들여지는 경우가 많습니다. <a href="{SITE}/glossary/fomc.html">FOMC와 금리</a></p>
+{context_html(m, iso)}
 {cafe_html(iso)}<a class="cta" href="{SITE}/">오늘 예보 보기</a> <a class="cta" style="background:#03C75A" href="https://cafe.naver.com/naemiju" target="_blank" rel="noopener">카페 가입하고 매일 예보 받기</a>
 <p style="margin-top:28px">{" · ".join(nav)}</p>"""
     ld = {"@context": "https://schema.org", "@type": "Article", "headline": title, "description": desc,
@@ -213,6 +285,12 @@ def main():
     target = sorted(set(existing) | set(days[-BACKFILL:]))
     target = [d for d in target if d in days]  # 데이터가 있는 날만 다시 만든다
     CAFE_BY_DAY.update(map_cafe(days))
+    evp = ROOT / "data/events.json"
+    if evp.exists():
+        EVENTS[:] = sorted(json.loads(evp.read_text(encoding="utf-8")).get("events", []), key=lambda x: (x.get("date", ""), x.get("time", "")))
+    fgp = ROOT / "data/fg_history.json"
+    if fgp.exists():
+        FG_HIST.update(json.loads(fgp.read_text(encoding="utf-8")))
     titles = {}
     for i, iso in enumerate(target):
         res = day_page(m, iso, target[i - 1] if i else None, target[i + 1] if i + 1 < len(target) else None)
