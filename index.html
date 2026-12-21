@@ -39,6 +39,7 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-TH5CLZ1PWR"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-TH5CLZ1PWR");</script>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1D5BD8"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="내미주"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
 
@@ -68,6 +69,8 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 .d5.off{opacity:.55}
 @media(max-width:760px){.cast{grid-template-columns:minmax(0,1fr);padding-top:18px}.art{position:absolute;right:-18px;top:96px;width:150px}.word{margin-top:6px}.when{padding-right:0}.say{max-width:none}}
 @media(max-width:520px){.logo small{display:none}.ghost{padding:0 12px;font-size:14px}}
+@media(max-width:430px){.logo{white-space:nowrap}.ghost{padding:0 10px;font-size:13.5px}#themeBtn{display:none}}
+[hidden]{display:none!important}
 @media(max-width:420px){.d5{padding-inline:2px}.d5 span{font-size:12px}.d5 em{font-size:13px}}
 </style>
 <a class="evbar" id="evBar" hidden></a>
@@ -76,6 +79,7 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
     <nav class="bar" aria-label="상단">
       <a class="logo" href="#top" id="top"><svg width="38" height="38" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="14" fill="#fff"/><polyline points="11,36 20,30 28,34 37,23" fill="none" stroke="#1D5BD8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="19" r="2.6" fill="#A0C0FA"/><circle cx="47" cy="15" r="4.5" fill="#FFC94A"/></svg>내미주<small>내일 미국주식은</small></a>
       <span class="mkt" id="mkt" aria-live="polite"></span>
+      <button class="ghost" id="installBtn" type="button" hidden>앱 설치</button>
       <button class="ghost" id="shareBtn" type="button">예보 공유</button>
       <button class="ghost" id="themeBtn" type="button" aria-label="밝은 화면과 어두운 화면 전환">어둡게</button>
     </nav>
@@ -342,6 +346,13 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
   <ul><li>내미주는 정보를 보여줄 뿐, 사고팔라고 권하지 않습니다.</li><li>예보와 점수는 규칙으로 계산한 참고값이라 틀릴 수 있습니다.</li><li>투자 결과의 책임은 본인에게 있습니다.</li></ul>
   <button class="pb" id="agree" type="button">알겠어요</button>
 </div></div>
+<div class="modal" id="iosInst" role="dialog" aria-modal="true" aria-labelledby="iH"><div class="box">
+  <h2 id="iH">홈 화면에 내미주 추가</h2>
+  <p>아이폰은 사파리에서 이렇게 하면 앱처럼 쓸 수 있어요.</p>
+  <ol style="padding-left:20px;line-height:1.9"><li>아래쪽 <b>공유</b> 버튼(네모에 위 화살표)을 누르기</li><li><b>홈 화면에 추가</b> 누르기</li><li>오른쪽 위 <b>추가</b> 누르기</li></ol>
+  <p style="color:var(--mute);font-size:14px">카카오톡이나 네이버 앱 안에서 열었다면 먼저 '사파리로 열기'를 눌러 주세요.</p>
+  <button class="pb alt" id="iosClose" type="button">닫기</button>
+</div></div>
 <div class="modal" id="share" role="dialog" aria-modal="true" aria-labelledby="sH"><div class="box">
   <h2 id="sH">오늘 예보 카드</h2>
   <img id="cardImg" alt="오늘의 내미주 예보 카드">
@@ -552,6 +563,15 @@ Promise.all([fetch("data/events.json",{cache:"no-store"}).then(r=>r.ok?r.json():
  const ev=(d.events||[]).filter(x=>x.kind==="major"&&((x.date===today&&(!x.time||x.time>hm))||x.date===tmr)).sort((a,c)=>(a.date+a.time).localeCompare(c.date+c.time))[0];
  if(ev)show(`${ev.date===today?"오늘":"내일"}${ev.time?" 밤 "+ev.time:""} ${ev.name} 발표`,ev.glossary?"glossary/"+ev.glossary+".html":"#calH")});
 document.getElementById("shareBtn").addEventListener("click",()=>{const v=$("vertBtn");if(F){v.href="card/"+F.target+"_v.png";v.setAttribute("download","naemiju_"+F.target+".png")}});
+
+/* 앱 설치(PWA) */
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+{const ib=$("installBtn"),standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone,ios=/iphone|ipad|ipod/i.test(navigator.userAgent);let dp=null;
+ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;if(!standalone)ib.hidden=false});
+ if(ios&&!standalone)ib.hidden=false;
+ ib.addEventListener("click",async()=>{if(dp){dp.prompt();const r=await dp.userChoice;dp=null;if(r.outcome==="accepted")ib.hidden=true}else if(ios){$("iosInst").classList.add("open");$("iosClose").focus()}});
+ $("iosClose").addEventListener("click",()=>{$("iosInst").classList.remove("open");ib.focus()});
+ window.addEventListener("appinstalled",()=>{ib.hidden=true;try{gtag("event","app_installed")}catch(e){}})}
 }
 </script>
 </body>
