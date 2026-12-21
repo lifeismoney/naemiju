@@ -587,7 +587,8 @@ const INAPP=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/i
  const VAPID="BOp0RGApsxoTEd5Angzg1QfIWdFcDFhkdHVqjaJ6cN6WqCtK91VlR8YnHR4h5bUCasXUrqoldQkCmjT5FA4ntO8";
  const pb=$("pushBtn"),pm=$("pushMsg"),say=t=>{pm.textContent=t;pm.hidden=false};
  const ok=("Notification" in window)&&("serviceWorker" in navigator)&&("PushManager" in window);
- if(!INAPP&&(ok||IOS)&&store("nmj-push")!=="1")pb.hidden=false;
+ const PUSH_ON=false; /* 알림 보류 중: true로 바꾸면 버튼이 다시 보임 */
+ if(PUSH_ON&&!INAPP&&(ok||IOS)&&store("nmj-push")!=="1")pb.hidden=false;
  pb.addEventListener("click",async()=>{
   if(INAPP)return say("앱 안의 미리보기 창에서는 알림을 받을 수 없어요. 크롬이나 사파리로 열어 주세요.");
   if(IOS&&!STANDALONE)return say("아이폰은 먼저 홈 화면에 추가한 뒤, 홈 화면의 내미주 앱에서 이 버튼을 눌러 주세요.");

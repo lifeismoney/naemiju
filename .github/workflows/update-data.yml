@@ -33,7 +33,7 @@ jobs:
       - run: python scripts/build_pages.py
       - run: python scripts/card.py
       - name: 아침 예보 알림
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: false  # 알림 보류 중
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: pip install -q google-auth requests && python scripts/push.py
