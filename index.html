@@ -273,7 +273,7 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 .cafe .ph{display:grid;place-items:center;color:var(--sky);font-family:"Do Hyeon";font-size:15px}
 .cafe b{display:block;font-size:15.5px;line-height:1.4;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cafe small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
-.evbar{display:block;background:#FFC94A;color:#10203F;text-align:center;font-weight:700;font-size:15px;padding:10px 16px;text-decoration:none;line-height:1.4}.evbar:hover{text-decoration:underline}.evbar:focus-visible{outline:3px solid #10203F;outline-offset:-3px}
+.evbar{display:block;background:#EAF1FE;color:#10203F;text-align:center;font-weight:600;font-size:14px;padding:9px 16px;text-decoration:none;line-height:1.45;border-bottom:1px solid #D6E2FA}.evbar::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sky);margin-right:8px;vertical-align:1px}.evbar.hot::before{background:#E5432F}.evbar:hover{text-decoration:underline}.evbar:focus-visible{outline:3px solid var(--sky);outline-offset:-3px}
 .herojoin{display:inline-flex;align-items:center;min-height:44px;margin-top:18px;padding:0 18px;border-radius:22px;background:#fff;color:var(--sky);font-weight:800;font-size:15px;text-decoration:none}.herojoin:focus-visible{outline:3px solid #FFC94A;outline-offset:2px}
 .cafemore.alt{background:none;color:#03A94D;border:1.5px solid #03C75A}
 .cafemore{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;padding:0 18px;border-radius:22px;background:#03C75A;color:#fff;font-weight:700;text-decoration:none}
@@ -541,13 +541,16 @@ fetch("data/cafe.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(c=>{
  const ago=d=>{const t=new Date(d.replace(" ","T")+":00+09:00"),m=(Date.now()-t)/6e4;return m<60?Math.max(1,Math.round(m))+"분 전":m<1440?Math.round(m/60)+"시간 전":(t.getMonth()+1)+"월 "+t.getDate()+"일"};
  $("cafeList").innerHTML=c.items.slice(0,6).map(a=>`<a href="${esc(a.url)}" target="_blank" rel="noopener">${a.thumb?`<img src="${esc(a.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=ph>내미주</span>'">`:'<span class="ph">내미주</span>'}<span><b>${esc(a.title)}</b><small>${esc(a.board)} · ${ago(a.date)}${a.views!=null?" · 조회 "+a.views:""}</small></span></a>`).join("")}).catch(()=>{});
 
-/* 주요 일정 하루 전·당일 안내 띠 */
-fetch("data/events.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;
- const k=new Date(Date.now()+9*36e5),iso=x=>x.toISOString().slice(0,10),today=iso(k),tmr=iso(new Date(k.getTime()+864e5)),hm=k.toISOString().slice(11,16);
- const ev=(d.events||[]).filter(x=>["major","early","holiday"].includes(x.kind)&&((x.date===today&&(!x.time||x.time>hm))||x.date===tmr)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
- if(!ev)return;const when=ev.date===today?"오늘":"내일",t=ev.time?` 밤 ${ev.time}`:"";
- const msg=ev.kind==="holiday"?`${when} 미국 증시 휴장 · ${ev.name}`:ev.kind==="early"?`${when} 미국 증시 조기 폐장 · ${ev.name}`:`${when}${t} ${ev.name} 발표`;
- const b=$("evBar");b.textContent=msg+(ev.rise?` · 좋게 볼 조건: ${ev.rise}`:"");b.href=ev.glossary?"glossary/"+ev.glossary+".html":"#calH";b.hidden=false}).catch(()=>{});
+/* 평소엔 숨김. 큰 발표가 오늘·내일이거나, 직전 거래일에 시장이 크게 흔들렸을 때만 안내 */
+Promise.all([fetch("data/events.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null),fetch("data/market.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,m])=>{
+ const b=$("evBar"),show=(msg,href,hot)=>{b.textContent=msg;b.href=href;b.classList.toggle("hot",!!hot);b.hidden=false};
+ const S=(m&&m.series)||{},nq=S.ixic,vx=S.vix,sx=S.sox;
+ if(nq&&Math.abs(nq.chg1d)>=3)return show(`직전 거래일 나스닥 ${nq.chg1d>0?"+":""}${nq.chg1d}% ${nq.chg1d>0?"급등":"급락"}. 오늘 예보와 고점 대비 위치 확인`,"#obsH",true);
+ if(sx&&Math.abs(sx.chg1d)>=5)return show(`직전 거래일 반도체 지수 ${sx.chg1d>0?"+":""}${sx.chg1d}% ${sx.chg1d>0?"급등":"급락"}`,"#obsH",true);
+ if(vx&&vx.last>=30)return show(`공포지수 VIX ${vx.last.toFixed(1)}, 변동성 경계 구간`,"glossary/vix.html",true);
+ if(!d)return;const k=new Date(Date.now()+9*36e5),iso=x=>x.toISOString().slice(0,10),today=iso(k),tmr=iso(new Date(k.getTime()+864e5)),hm=k.toISOString().slice(11,16);
+ const ev=(d.events||[]).filter(x=>x.kind==="major"&&((x.date===today&&(!x.time||x.time>hm))||x.date===tmr)).sort((a,c)=>(a.date+a.time).localeCompare(c.date+c.time))[0];
+ if(ev)show(`${ev.date===today?"오늘":"내일"}${ev.time?" 밤 "+ev.time:""} ${ev.name} 발표`,ev.glossary?"glossary/"+ev.glossary+".html":"#calH")});
 document.getElementById("shareBtn").addEventListener("click",()=>{const v=$("vertBtn");if(F){v.href="card/"+F.target+"_v.png";v.setAttribute("download","naemiju_"+F.target+".png")}});
 }
 </script>
