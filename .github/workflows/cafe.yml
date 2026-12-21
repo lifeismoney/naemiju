@@ -1,0 +1,35 @@
+name: 카페 새 글 가져오기
+
+on:
+  schedule:
+    - cron: "23 * * * *"   # 매시 23분
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/cafe.py"
+      - ".github/workflows/cafe.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  cafe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/cafe.py
+      - name: 커밋
+        run: |
+          git config user.name "naemiju-bot"
+          git config user.email "naemiju-bot@users.noreply.github.com"
+          git add data/cafe.json 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "카페 새 글 $(TZ=Asia/Seoul date '+%m-%d %H:%M')"
+          git pull --rebase -q && git push
