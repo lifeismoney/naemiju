@@ -10,7 +10,8 @@
 import html
 import json
 import re
-from datetime import date
+from datetime import date, datetime
+import hashlib
 from pathlib import Path
 
 from glossary import GLOSSARY
@@ -230,8 +231,36 @@ def main():
         f"<pubDate>{date.fromisoformat(d).strftime('%a, %d %b %Y')} 22:00:00 +0000</pubDate></item>" for d in all_days[:30])
     (ROOT / "rss.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>내미주 · 날짜별 미국주식 마감 정리</title>'
                                   f'<link>{SITE}/</link><description>매일 미국장 마감 뒤 나스닥·반도체 고점 대비와 하루 등락을 정리합니다.</description><language>ko</language>{items_xml}</channel></rss>\n', encoding="utf-8")
+    build_ics()
     (ROOT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     print("페이지:", len(titles), "개 생성, 목록", len(all_days), "개")
+
+
+def build_ics():
+    """경제 일정을 캘린더 파일로. 한국시간 기준, 30분 전 알림."""
+    import re
+    ev = json.loads((ROOT / "data" / "events.json").read_text(encoding="utf-8")).get("events", [])
+    stamp = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//naemiju//events//KO", "CALSCALE:GREGORIAN",
+             "X-WR-CALNAME:내미주 미국 경제 일정", "X-WR-TIMEZONE:Asia/Seoul",
+             "BEGIN:VTIMEZONE", "TZID:Asia/Seoul", "BEGIN:STANDARD", "DTSTART:19700101T000000",
+             "TZOFFSETFROM:+0900", "TZOFFSETTO:+0900", "TZNAME:KST", "END:STANDARD", "END:VTIMEZONE"]
+    esc = lambda t: str(t).replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+    for x in ev:
+        d = x["date"].replace("-", "")
+        tm = re.search(r"(\d{1,2}):(\d{2})", x.get("time", "") or "")
+        uid = f"{d}-{hashlib.md5(x['name'].encode()).hexdigest()[:10]}@naemiju.com"
+        lines += ["BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{stamp}", f"SUMMARY:{esc(x['name'])}"]
+        if tm:
+            lines.append(f"DTSTART;TZID=Asia/Seoul:{d}T{int(tm.group(1)):02d}{tm.group(2)}00")
+            lines.append("DURATION:PT30M")
+        else:
+            lines.append(f"DTSTART;VALUE=DATE:{d}")
+        desc = (x.get("what") or "") + (" (" + x["time"] + ")" if x.get("time") and not tm else "")
+        lines += [f"DESCRIPTION:{esc(desc + ' 자세히: https://naemiju.com')}", "URL:https://naemiju.com",
+                  "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:내미주 일정 알림", "TRIGGER:-PT30M", "END:VALARM", "END:VEVENT"]
+    lines.append("END:VCALENDAR")
+    (ROOT / "events.ics").write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

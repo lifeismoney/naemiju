@@ -60,6 +60,28 @@ def summarize(name, dates, closes, digits):
     }
 
 
+HEAT_STOCKS = [("AAPL","애플"),("MSFT","마이크로소프트"),("NVDA","엔비디아"),("GOOGL","알파벳"),("AMZN","아마존"),("META","메타"),
+    ("TSLA","테슬라"),("AVGO","브로드컴"),("TSM","TSMC"),("AMD","AMD"),("MU","마이크론"),("ASML","ASML"),("PLTR","팔란티어"),
+    ("NFLX","넷플릭스"),("LLY","일라이릴리"),("JPM","JP모건"),("COST","코스트코"),("XOM","엑슨모빌")]
+HEAT_SECTORS = [("XLK","기술"),("XLC","통신"),("XLY","경기소비재"),("XLF","금융"),("XLV","헬스케어"),("XLI","산업재"),
+    ("XLE","에너지"),("XLP","필수소비재"),("XLU","유틸리티"),("XLB","소재"),("XLRE","부동산")]
+
+
+def fetch_heat():
+    """대형주·섹터 ETF의 하루·5일 등락률. 한 번에 받아 요청 수를 줄인다."""
+    allt = [t for t, _ in HEAT_STOCKS + HEAT_SECTORS]
+    df = yf.download(allt, period="1mo", interval="1d", auto_adjust=False, progress=False, group_by="column")["Close"]
+    rows = {}
+    for t in allt:
+        c = df[t].dropna() if t in df else None
+        if c is None or len(c) < 6:
+            continue
+        rows[t] = {"d1": round((c.iloc[-1] / c.iloc[-2] - 1) * 100, 2), "d5": round((c.iloc[-1] / c.iloc[-6] - 1) * 100, 2),
+                   "asOf": c.index[-1].strftime("%Y-%m-%d")}
+    pack = lambda lst: [dict(t=t, n=n, **rows[t]) for t, n in lst if t in rows]
+    return {"stocks": pack(HEAT_STOCKS), "sectors": pack(HEAT_SECTORS)}
+
+
 def fetch_yahoo(ticker, period, interval):
     t = yf.Ticker(ticker)
     df = t.history(period=period, interval=interval, auto_adjust=False)
@@ -163,7 +185,14 @@ def main():
     if "us10y" in series and "us2y" in series:
         series["spread"] = {"name": "장단기 금리차 10Y-2Y", "last": round(series["us10y"]["last"] - series["us2y"]["last"], 2)}
 
+    heatmap = old.get("heat")
+    try:
+        heatmap = fetch_heat()
+    except Exception as e:  # noqa: BLE001
+        failed.append(f"heat: {e}")
+
     out = {
+        "heat": heatmap,
         "updated": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
         "failed": failed,
         "series": series,
