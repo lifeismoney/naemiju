@@ -342,8 +342,9 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 <div class="modal" id="share" role="dialog" aria-modal="true" aria-labelledby="sH"><div class="box">
   <h2 id="sH">오늘 예보 카드</h2>
   <img id="cardImg" alt="오늘의 내미주 예보 카드">
-  <p style="color:var(--mute);font-size:14px;margin-top:10px">이미지를 길게 눌러 저장하거나 문구를 복사해서 공유하세요.</p>
-  <button class="pb" id="copyBtn" type="button">문구 복사</button>
+  <p style="color:var(--mute);font-size:14px;margin-top:10px">링크를 보내면 받는 사람 카톡·문자에 이 카드가 미리보기로 떠요.</p>
+  <button class="pb" id="linkBtn" type="button">링크로 보내기</button>
+  <button class="pb alt" id="copyBtn" type="button">문구 복사</button>
   <button class="pb alt" id="closeShare" type="button">닫기</button>
 </div></div>
 
@@ -451,8 +452,11 @@ const card=()=>{const c=document.createElement("canvas");c.width=1080;c.height=1
  x.font="600 44px "+P;[["나스닥",S.ixic],["반도체",S.sox],["VIX",S.vix]].forEach((r,i)=>{if(!r[1])return;const y=960+i*110;x.globalAlpha=.16;x.fillRect(80,y-70,920,92);x.globalAlpha=1;x.fillText(r[0],110,y);const t=r[0]==="VIX"?fmt(r[1].last,2):"고점 대비 "+r[1].dd+"%";x.fillText(t,970-x.measureText(t).width,y)});
  x.font="500 32px "+P;x.globalAlpha=.8;x.fillText("내미주 · 투자 권유 아님",80,1290);return c.toDataURL("image/png")};
 const sh=$("share");
-$("shareBtn").addEventListener("click",()=>{$("cardImg").src=card();sh.classList.add("open");$("copyBtn").focus()});
+$("shareBtn").addEventListener("click",()=>{$("cardImg").src=card();sh.classList.add("open");$("linkBtn").focus()});
 $("closeShare").addEventListener("click",()=>{sh.classList.remove("open");$("shareBtn").focus()});
+$("linkBtn").addEventListener("click",async()=>{const b=$("linkBtn"),url="https://naemiju.com/card/"+(F?F.target:"")+".html",title=F?F.targetLabel+": "+F.word:"내미주 예보";
+ if(navigator.share){try{await navigator.share({title,text:"[내미주] "+title,url});return}catch(e){if(e.name==="AbortError")return}}
+ try{await navigator.clipboard.writeText(url);b.textContent="링크를 복사했어요. 카톡에 붙여넣기"}catch(e){prompt("이 링크를 복사하세요",url)}});
 $("copyBtn").addEventListener("click",async()=>{const b=$("copyBtn");try{await navigator.clipboard.writeText(text());b.textContent="복사했어요"}catch(e){b.textContent="복사가 막혀 있어요. 이미지를 저장하세요"}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sh.classList.contains("open")){sh.classList.remove("open");$("shareBtn").focus()}});
 
@@ -500,7 +504,7 @@ const TVSYM={ixic:["NASDAQ:QQQ","나스닥 지수는 위젯에서 제공되지 �
 const tvTheme=()=>document.documentElement.dataset.theme==="dark"?"dark":"light";
 function tvInto(box,symbol){box.innerHTML='<div class="tradingview-widget-container" style="height:100%;width:100%"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div>';
  const sc=document.createElement("script");sc.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";sc.async=true;
- sc.text=JSON.stringify({autosize:true,symbol,interval:"D",timezone:"Asia/Seoul",theme:tvTheme(),style:"1",locale:"kr",allow_symbol_change:true,calendar:false,support_host:"https://www.tradingview.com",studies:[10,20,60,120,200].map(l=>({id:"MASimple@tv-basicstudies",inputs:{length:l}}))});
+ sc.text=JSON.stringify({autosize:true,symbol,interval:"D",timezone:"Asia/Seoul",theme:tvTheme(),style:"1",locale:"kr",allow_symbol_change:true,calendar:false,support_host:"https://www.tradingview.com"});
  box.firstChild.appendChild(sc)}
 function setMain(){const [sym,n]=TVSYM[CUR]||TVSYM.ixic,box=$("mainTV");$("mainNote").textContent=n;$("mainNote").hidden=!n;box.dataset.sym=sym;if(box.dataset.loaded)tvInto(box,sym)}
 const tvIO=("IntersectionObserver" in window)?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!e.target.dataset.loaded){e.target.dataset.loaded=1;tvInto(e.target,e.target.dataset.sym);tvIO.unobserve(e.target)}}),{rootMargin:"300px"}):null;
