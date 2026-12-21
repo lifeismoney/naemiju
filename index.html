@@ -69,6 +69,7 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 @media(max-width:520px){.logo small{display:none}.ghost{padding:0 12px;font-size:14px}}
 @media(max-width:420px){.d5{padding-inline:2px}.d5 span{font-size:12px}.d5 em{font-size:13px}}
 </style>
+<a class="evbar" id="evBar" hidden></a>
 <header class="sky">
   <div class="in">
     <nav class="bar" aria-label="상단">
@@ -271,6 +272,7 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 .cafe .ph{display:grid;place-items:center;color:var(--sky);font-family:"Do Hyeon";font-size:15px}
 .cafe b{display:block;font-size:15.5px;line-height:1.4;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cafe small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.evbar{display:block;background:#FFC94A;color:#10203F;text-align:center;font-weight:700;font-size:15px;padding:10px 16px;text-decoration:none;line-height:1.4}.evbar:hover{text-decoration:underline}.evbar:focus-visible{outline:3px solid #10203F;outline-offset:-3px}
 .herojoin{display:inline-flex;align-items:center;min-height:44px;margin-top:18px;padding:0 18px;border-radius:22px;background:#fff;color:var(--sky);font-weight:800;font-size:15px;text-decoration:none}.herojoin:focus-visible{outline:3px solid #FFC94A;outline-offset:2px}
 .cafemore.alt{background:none;color:#03A94D;border:1.5px solid #03C75A}
 .cafemore{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;padding:0 18px;border-radius:22px;background:#03C75A;color:#fff;font-weight:700;text-decoration:none}
@@ -344,6 +346,7 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
   <img id="cardImg" alt="오늘의 내미주 예보 카드">
   <p style="color:var(--mute);font-size:14px;margin-top:10px">링크를 보내면 받는 사람 카톡·문자에 이 카드가 미리보기로 떠요.</p>
   <button class="pb" id="linkBtn" type="button">링크로 보내기</button>
+  <a class="pb alt" id="vertBtn" download style="display:flex;align-items:center;justify-content:center;text-decoration:none">인스타용 세로 이미지 받기</a>
   <button class="pb alt" id="copyBtn" type="button">문구 복사</button>
   <button class="pb alt" id="closeShare" type="button">닫기</button>
 </div></div>
@@ -536,6 +539,15 @@ fetch("data/market.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(m=
 fetch("data/cafe.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(c=>{if(!c||!c.items||!c.items.length)return;$("cafeSec").hidden=false;
  const ago=d=>{const t=new Date(d.replace(" ","T")+":00+09:00"),m=(Date.now()-t)/6e4;return m<60?Math.max(1,Math.round(m))+"분 전":m<1440?Math.round(m/60)+"시간 전":(t.getMonth()+1)+"월 "+t.getDate()+"일"};
  $("cafeList").innerHTML=c.items.slice(0,6).map(a=>`<a href="${esc(a.url)}" target="_blank" rel="noopener">${a.thumb?`<img src="${esc(a.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=ph>내미주</span>'">`:'<span class="ph">내미주</span>'}<span><b>${esc(a.title)}</b><small>${esc(a.board)} · ${ago(a.date)}${a.views!=null?" · 조회 "+a.views:""}</small></span></a>`).join("")}).catch(()=>{});
+
+/* 주요 일정 하루 전·당일 안내 띠 */
+fetch("data/events.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;
+ const k=new Date(Date.now()+9*36e5),iso=x=>x.toISOString().slice(0,10),today=iso(k),tmr=iso(new Date(k.getTime()+864e5)),hm=k.toISOString().slice(11,16);
+ const ev=(d.events||[]).filter(x=>["major","early","holiday"].includes(x.kind)&&((x.date===today&&(!x.time||x.time>hm))||x.date===tmr)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
+ if(!ev)return;const when=ev.date===today?"오늘":"내일",t=ev.time?` 밤 ${ev.time}`:"";
+ const msg=ev.kind==="holiday"?`${when} 미국 증시 휴장 · ${ev.name}`:ev.kind==="early"?`${when} 미국 증시 조기 폐장 · ${ev.name}`:`${when}${t} ${ev.name} 발표`;
+ const b=$("evBar");b.textContent=msg+(ev.rise?` · 좋게 볼 조건: ${ev.rise}`:"");b.href=ev.glossary?"glossary/"+ev.glossary+".html":"#calH";b.hidden=false}).catch(()=>{});
+document.getElementById("shareBtn").addEventListener("click",()=>{const v=$("vertBtn");if(F){v.href="card/"+F.target+"_v.png";v.setAttribute("download","naemiju_"+F.target+".png")}});
 }
 </script>
 </body>

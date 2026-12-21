@@ -53,6 +53,29 @@ body{{background:#1D5BD8;color:#fff;font-family:"Pretendard Variable",sans-serif
 <p class="foot">내미주 · 내일 미국주식은 · 투자 권유 아님</p><p class="url">naemiju.com</p></body></html>"""
 
 
+def card_v_html(f, S):
+    """인스타·스레드용 1080x1350 세로 카드."""
+    h = card_png_html(f, S)
+    word = f["word"]
+    size = 200 if len(word) > 2 else 280
+    css = f"""<style>html,body{{width:1080px!important;height:1350px!important}}
+.when{{left:80px!important;top:90px!important;font-size:40px!important}}
+.art{{right:60px!important;top:120px!important;width:480px!important}}
+.word{{left:70px!important;top:460px!important;font-size:{size}px!important}}
+.say{{left:80px!important;top:{460 + size + 36}px!important;width:920px!important;font-size:36px!important}}
+.rows{{left:80px!important;right:80px!important;width:auto!important;bottom:150px!important}}
+.r{{font-size:36px!important;padding:20px 28px!important;margin-top:14px!important}}
+.foot{{left:80px!important;bottom:70px!important;font-size:30px!important}}.url{{right:80px!important;bottom:66px!important;font-size:36px!important}}</style>"""
+    return h.replace("</head>", css + "</head>")
+
+
+def shot(exe, src, out, w, h):
+    subprocess.run([exe, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-sandbox",
+                    f"--window-size={w},{h}", "--virtual-time-budget=10000", "--force-device-scale-factor=1",
+                    f"--screenshot={out}", src.resolve().as_uri()], check=False, timeout=90,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def share_page(f, iso):
     title = f'{f["targetLabel"]}: {f["word"]}'
     desc = f.get("say", "") + " " + f.get("why", "")
@@ -92,10 +115,9 @@ def main():
     src.write_text(card_png_html(f, m.get("series", {})), encoding="utf-8")
     exe = chrome()
     if exe:
-        subprocess.run([exe, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-sandbox",
-                        "--window-size=1200,630", "--virtual-time-budget=10000", "--force-device-scale-factor=1",
-                        f"--screenshot={OUT / (iso + '.png')}", src.resolve().as_uri()], check=False, timeout=90,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        shot(exe, src, OUT / f"{iso}.png", 1200, 630)
+        src.write_text(card_v_html(f, m.get("series", {})), encoding="utf-8")
+        shot(exe, src, OUT / f"{iso}_v.png", 1080, 1350)
     src.unlink(missing_ok=True)
     (ROOT / "data/share.json").write_text(json.dumps({"target": iso, "url": f"{SITE}/card/{iso}.html"}, ensure_ascii=False), encoding="utf-8")
     print("card", iso, (OUT / f"{iso}.png").exists())
