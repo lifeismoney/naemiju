@@ -82,7 +82,7 @@ def share_page(f, iso):
     url = f"{SITE}/card/{iso}.html"
     img = f"{SITE}/card/{iso}.png"
     return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(title)} | 내미주</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}"><link rel="icon" href="/favicon.png">
+<title>{e(title)} | 내미주</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}"><link rel="icon" href="/favicon.png"><script async src="https://www.googletagmanager.com/gtag/js?id=G-TH5CLZ1PWR"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag("js",new Date());gtag("config","G-TH5CLZ1PWR");</script>
 <meta property="og:type" content="article"><meta property="og:site_name" content="내미주"><meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{img}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
