@@ -262,6 +262,24 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 </section>
 
 <style>.seo{padding:clamp(34px,5vw,56px) 0;border-top:1px solid var(--rule)}.seo h2{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:30px;margin-bottom:8px}.seo ul{padding-left:20px;margin:10px 0}.seo li{margin:4px 0}.seo a{color:var(--sky);font-weight:600}</style>
+<style>
+.cafe{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.cafe a{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;padding:12px;border-radius:16px;background:var(--sheet);color:inherit;text-decoration:none;border:1px solid var(--rule)}
+.cafe a:hover{border-color:var(--sky)}.cafe a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.cafe img,.cafe .ph{width:72px;height:72px;border-radius:12px;object-fit:cover;background:var(--wash)}
+.cafe .ph{display:grid;place-items:center;color:var(--sky);font-family:"Do Hyeon";font-size:15px}
+.cafe b{display:block;font-size:15.5px;line-height:1.4;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cafe small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.cafemore{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;padding:0 18px;border-radius:22px;background:#03C75A;color:#fff;font-weight:700;text-decoration:none}
+</style>
+<section class="band" aria-labelledby="cafeH" id="cafeSec" hidden>
+  <div class="in">
+    <div class="hd"><h2 id="cafeH">카페 새 글</h2><p id="cafeMeta">내미주 네이버 카페에 올라온 글, 한 시간마다 가져옴</p></div>
+    <div class="cafe" id="cafeList"></div>
+    <a class="cafemore" href="https://cafe.naver.com/naemiju" target="_blank" rel="noopener">카페에서 전체 글 보기</a>
+  </div>
+</section>
+
 <!--AUTO:summary--><section class="seo" aria-labelledby="seoH"><div class="in"><h2 id="seoH">최근 마감 정리</h2><p>12월 18일(금) 나스닥 24,888.18, 하루 +1.92%, 1년 고점 대비 -9.8%.</p><ul><li><a href="forecast/2026-12-18.html">12월 18일(금) 미국주식 마감 정리 · 나스닥 +1.92% · 고점 대비 -9.8%</a></li><li><a href="forecast/2026-12-17.html">12월 17일(목) 미국주식 마감 정리 · 나스닥 +4.14% · 고점 대비 -11.5%</a></li><li><a href="forecast/2026-12-16.html">12월 16일(수) 미국주식 마감 정리 · 나스닥 +1.48% · 고점 대비 -15.0%</a></li><li><a href="forecast/2026-12-15.html">12월 15일(화) 미국주식 마감 정리 · 나스닥 -0.87% · 고점 대비 -16.3%</a></li><li><a href="forecast/2026-12-14.html">12월 14일(월) 미국주식 마감 정리 · 나스닥 -1.18% · 고점 대비 -15.5%</a></li></ul><p><a href="forecast/">날짜별 기록 전체</a> · <a href="glossary/">용어 설명</a></p></div></section><!--/AUTO:summary-->
 <div class="in adwrap"><p class="adlab">광고</p><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-9320999173846147" data-ad-slot="8914497099" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>
 
@@ -506,6 +524,11 @@ fetch("data/market.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(m=
  $("moodP").innerHTML=(c.parts||[]).map(p=>`<li><span>${esc(p.name)}</span><i><b style="width:${p.v}%;background:${moodColor(p.v)}"></b></i><em>${p.v}</em><small>${esc(KR_RATING[p.rating]||p.rating||"")}</small></li>`).join("");
  const t=c.time?new Date(c.time):null,ts=t?`${t.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric"})} 기준`:"";
  $("moodCap").innerHTML=`출처: <a href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener" style="color:var(--sky)">CNN Fear &amp; Greed Index</a>, ${ts}. 매일 아침 갱신.`}).catch(()=>{});
+
+/* 네이버 카페 새 글 */
+fetch("data/cafe.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(c=>{if(!c||!c.items||!c.items.length)return;$("cafeSec").hidden=false;
+ const ago=d=>{const t=new Date(d.replace(" ","T")+":00+09:00"),m=(Date.now()-t)/6e4;return m<60?Math.max(1,Math.round(m))+"분 전":m<1440?Math.round(m/60)+"시간 전":(t.getMonth()+1)+"월 "+t.getDate()+"일"};
+ $("cafeList").innerHTML=c.items.slice(0,6).map(a=>`<a href="${esc(a.url)}" target="_blank" rel="noopener">${a.thumb?`<img src="${esc(a.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=ph>내미주</span>'">`:'<span class="ph">내미주</span>'}<span><b>${esc(a.title)}</b><small>${esc(a.board)} · ${ago(a.date)}${a.views!=null?" · 조회 "+a.views:""}</small></span></a>`).join("")}).catch(()=>{});
 }
 </script>
 </body>
