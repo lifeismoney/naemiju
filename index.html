@@ -138,6 +138,37 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 </section>
 
 <style>
+.moodg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:start}
+.gauge{display:block;width:100%;max-width:340px}
+.mv{font-size:52px;font-weight:800;line-height:1;letter-spacing:-.02em}.ml{font-size:20px;font-weight:700;margin-top:4px}
+.mp{list-style:none;padding:0;margin:18px 0 0}.mp li{display:grid;grid-template-columns:92px minmax(0,1fr) 34px;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--rule);font-size:14.5px}
+.mp i{display:block;height:8px;border-radius:4px;background:var(--wash);overflow:hidden}.mp i b{display:block;height:100%;border-radius:4px}
+.mp small{grid-column:2/-1;color:var(--mute);font-size:13px}.mp em{font-style:normal;font-weight:700;text-align:right}
+.rec .big{font-size:44px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.rec ol{list-style:none;padding:0;margin:14px 0 0}.rec li{display:grid;grid-template-columns:58px 34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--rule);font-size:14.5px}
+.rec li svg{width:30px;height:26px;background:var(--sky);border-radius:8px;padding:1px}.ok{color:var(--up);font-weight:700}.no{color:var(--mute)}
+@media(max-width:860px){.moodg{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" aria-labelledby="moodH" id="moodSec" hidden>
+  <div class="in moodg">
+    <div>
+      <div class="hd"><h2 id="moodH">시장 심리</h2><p>0은 극단적 공포, 100은 극단적 탐욕</p></div>
+      <svg class="gauge" viewBox="0 0 200 112" id="gauge" role="img" aria-label="시장 심리 게이지"></svg>
+      <p class="mv num" id="moodV"></p><p class="ml" id="moodL"></p>
+      <ul class="mp" id="moodP"></ul>
+      <p class="cap">CNN 공포·탐욕 지수를 본떠 공개 데이터로 계산. 매일 아침 갱신.</p>
+    </div>
+    <div class="rec">
+      <div class="hd"><h2 id="recH">예보 성적표</h2><p>맞으면 맞았다고, 틀리면 틀렸다고 적음</p></div>
+      <div id="recLive"></div>
+      <p class="cap" id="recBack" style="margin-top:18px"></p>
+      <ol id="recList"></ol>
+      <p class="cap">채점 기준: 맑음·구름 조금은 다음 거래일 나스닥 상승, 비·폭우는 하락, 흐림은 ±1% 안이면 적중.</p>
+    </div>
+  </div>
+</section>
+
+<style>
 .heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
 .heat div{border-radius:10px;padding:10px 10px 8px;color:#fff;min-height:68px;display:flex;flex-direction:column;justify-content:space-between}
 .heat b{font-size:14.5px;font-weight:700;line-height:1.25}.heat span{font-size:19px;font-weight:800;letter-spacing:-.01em}
@@ -389,7 +420,6 @@ $("shareBtn").addEventListener("click",()=>{$("cardImg").src=card();sh.classList
 $("closeShare").addEventListener("click",()=>{sh.classList.remove("open");$("shareBtn").focus()});
 $("copyBtn").addEventListener("click",async()=>{const b=$("copyBtn");try{await navigator.clipboard.writeText(text());b.textContent="복사했어요"}catch(e){b.textContent="복사가 막혀 있어요. 이미지를 저장하세요"}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sh.classList.contains("open")){sh.classList.remove("open");$("shareBtn").focus()}});
-}
 
 /* 미국장 시계: 뉴욕 현지시간으로 열림/닫힘과 남은 시간 */
 let HOL=[],EARLY=[];
@@ -412,6 +442,23 @@ function renderHeat(){if(!HEAT)return;const put=(id,list)=>{document.getElementB
  const as=(HEAT.stocks[0]||{}).asOf;if(as)document.getElementById("heatMeta").textContent=`${+as.slice(5,7)}월 ${+as.slice(8)}일 마감 기준. 빨강은 오름, 파랑은 내림`}
 document.getElementById("heatSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;HK=b.dataset.k;[...e.currentTarget.children].forEach(x=>x.setAttribute("aria-selected",x===b));renderHeat()});
 fetch("data/market.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(m=>{if(m&&m.heat&&m.heat.stocks&&m.heat.stocks.length){HEAT=m.heat;renderHeat()}else{const h=document.getElementById("heatH");if(h)h.closest("section").hidden=true}}).catch(()=>{});
+
+/* 시장 심리 + 예보 성적표 */
+const moodColor=v=>v<25?"#2F6BEB":v<45?"#6E94F0":v<55?"#9AA6BF":v<75?"#F07A66":"#E5432F";
+function renderMood(f){const m=f.mood,t=f.track,l=f.live;if(!m&&!t)return;$("moodSec").hidden=false;
+ if(m){const a=Math.PI*(1-m.value/100),x=100+78*Math.cos(a),y=100-78*Math.sin(a);
+  const seg=[[0,25,"#2F6BEB"],[25,45,"#8FAEF5"],[45,55,"#C3CBDC"],[55,75,"#F5A394"],[75,100,"#E5432F"]].map(([s0,s1,c])=>{const p=v=>{const r=Math.PI*(1-v/100);return[100+88*Math.cos(r),100-88*Math.sin(r)]};const[a1,b1]=p(s0),[a2,b2]=p(s1);return`<path d="M${a1} ${b1}A88 88 0 0 1 ${a2} ${b2}" stroke="${c}" stroke-width="16" fill="none"/>`}).join("");
+  $("gauge").innerHTML=seg+`<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="var(--ink)"/>`;
+  $("moodV").textContent=m.value;$("moodV").style.color=moodColor(m.value);$("moodL").textContent=m.label;
+  $("moodP").innerHTML=m.parts.map(p=>`<li><span>${esc(p.name)}</span><i><b style="width:${p.v}%;background:${moodColor(p.v)}"></b></i><em>${p.v}</em><small>${esc(p.text)}</small></li>`).join("")}
+ const md=d=>+d.slice(5,7)+"."+ +d.slice(8);
+ if(l&&l.n)$("recLive").innerHTML=`<p class="big num">${l.hits}/${l.n} 적중</p><p class="cap">${md(l.since)}부터 실제로 낸 예보 기록</p>`;
+ else if(l)$("recLive").innerHTML=`<p class="big">기록 시작</p><p class="cap">${l.since?md(l.since):""} 예보부터 매일 채점해 여기 쌓임</p>`;
+ if(t)$("recBack").textContent=`같은 규칙을 지난 ${t.n}거래일(${md(t.from)}~)에 그대로 적용하면 ${t.rate}% 적중. 그 기간 나스닥이 오른 날은 ${t.upRate}%. 하루 방향은 맞히기 어려우니 예보는 분위기 참고용으로만.`;
+ const rows=(l&&l.n?l.recent.map(r=>({date:r.target,icon:r.score>=3?"sun":r.score>=1?"part":r.score>=-1?"cloud":"rain",word:r.word,chg:r.chg,hit:r.hit})):[]).concat(t?t.recent:[]).slice(0,7);
+ $("recList").innerHTML=rows.map(r=>`<li><span>${md(r.date)}</span>${icon(r.icon)}<span>${esc(r.word)} · 나스닥 ${r.chg>0?"+":""}${r.chg}%</span><span class="${r.hit?"ok":"no"}">${r.hit?"적중":"빗나감"}</span></li>`).join("")}
+fetch("data/forecast.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(f=>{if(f)renderMood(f)}).catch(()=>{});
+}
 </script>
 </body>
 </html>

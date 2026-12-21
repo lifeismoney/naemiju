@@ -137,10 +137,109 @@ def build(market, ev):
     }
 
 
+def clamp(x):
+    return max(0, min(100, round(x)))
+
+
+def mood(S, heat):
+    """CNN 공포·탐욕 지수를 본뜬 0~100 심리 점수. 받을 수 있는 항목만 평균낸다."""
+    comp = []
+    c = S["ixic"]["close"]
+    if len(c) >= 125:
+        gap = (c[-1] / (sum(c[-125:]) / 125) - 1) * 100
+        comp.append(("모멘텀", clamp(50 + gap * 5), f"나스닥이 125일 평균보다 {gap:+.1f}%"))
+    if "vix" in S and len(S["vix"]["close"]) >= 50:
+        v = S["vix"]["close"]
+        r = v[-1] / (sum(v[-50:]) / 50)
+        comp.append(("변동성", clamp((1.25 - r) / 0.5 * 100), f"VIX가 50일 평균의 {r * 100:.0f}% 수준"))
+    st = (heat or {}).get("stocks") or []
+    if st:
+        up = sum(1 for x in st if x["d5"] > 0)
+        comp.append(("시장 폭", clamp(up / len(st) * 100), f"대형주 {len(st)}개 중 {up}개가 5일간 상승"))
+    def r20(k):
+        x = S.get(k, {}).get("close", [])
+        return (x[-1] / x[-21] - 1) * 100 if len(x) > 21 else None
+    a, g = r20("spx"), r20("gold")
+    if a is not None and g is not None:
+        comp.append(("안전자산", clamp(50 + (a - g) * 5), f"20일 수익률 S&P500 {a:+.1f}%, 금 {g:+.1f}%"))
+    sx = r20("sox")
+    if sx is not None and a is not None:
+        comp.append(("반도체 강도", clamp(50 + (sx - a) * 4), f"20일 수익률 반도체 {sx:+.1f}%, S&P500 {a:+.1f}%"))
+    if not comp:
+        return None
+    val = round(sum(x[1] for x in comp) / len(comp))
+    label = next(l for lim, l in [(25, "극단적 공포"), (45, "공포"), (55, "중립"), (75, "탐욕"), (101, "극단적 탐욕")] if val < lim)
+    return {"value": val, "label": label, "parts": [{"name": n, "v": v, "text": t} for n, v, t in comp]}
+
+
+def rule_score(c, vix, dd):
+    """예보 점수와 같은 규칙(일정 변수 제외)."""
+    s = 1 if c[-1] >= sum(c[-50:]) / min(50, len(c)) else -1
+    wk = (c[-1] / c[-6] - 1) * 100
+    s += 1 if wk > 2 else -1 if wk < -2 else 0
+    if vix is not None:
+        s += 1 if vix < 20 else -1 if vix < 30 else -2
+    s += 1 if dd > -5 else -1 if dd < -15 else 0
+    return s
+
+
+def judge(score, chg):
+    """맑음·구름 조금은 상승, 비·폭우는 하락, 흐림은 ±1% 안이면 적중."""
+    if score >= 1:
+        return chg > 0
+    if score <= -2:
+        return chg < 0
+    return abs(chg) < 1
+
+
+def track(S, days=60):
+    nq = S["ixic"]
+    d, c = nq["dates"], nq["close"]
+    vix = dict(zip(S.get("vix", {}).get("dates", []), S.get("vix", {}).get("close", [])))
+    rows = []
+    for i in range(max(60, len(c) - days - 1), len(c) - 1):
+        hist = c[: i + 1]
+        dd = (hist[-1] / max(hist[-250:]) - 1) * 100
+        sc = rule_score(hist, vix.get(d[i]), dd)
+        sky = next(x for x in SKY if sc >= x[0])
+        chg = round((c[i + 1] / c[i] - 1) * 100, 2)
+        rows.append({"date": d[i + 1], "word": sky[1], "icon": sky[2], "chg": chg, "hit": judge(sc, chg)})
+    if not rows:
+        return None
+    hits = sum(r["hit"] for r in rows)
+    ups = sum(r["chg"] > 0 for r in rows)
+    return {"n": len(rows), "hits": hits, "rate": round(hits / len(rows) * 100), "upRate": round(ups / len(rows) * 100),
+            "from": rows[0]["date"], "recent": rows[-10:][::-1]}
+
+
+def log_live(f):
+    """실제로 낸 예보를 쌓아 두고, 결과가 나오면 채점한다."""
+    p = ROOT / "data/forecast_log.json"
+    log = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
+    if not any(x["target"] == f["target"] for x in log):
+        log.append({"target": f["target"], "score": f["score"], "word": f["word"]})
+    p.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    return log
+
+
+def grade_live(log, nq):
+    idx = {d: i for i, d in enumerate(nq["dates"])}
+    out = []
+    for x in log:
+        i = idx.get(x["target"])
+        if i:
+            chg = round((nq["close"][i] / nq["close"][i - 1] - 1) * 100, 2)
+            out.append({**x, "chg": chg, "hit": judge(x["score"], chg)})
+    return {"n": len(out), "hits": sum(o["hit"] for o in out), "since": log[0]["target"] if log else None, "recent": out[-10:][::-1]}
+
+
 def main():
     m = json.loads((ROOT / "data/market.json").read_text(encoding="utf-8"))
     ev = json.loads((ROOT / "data/events.json").read_text(encoding="utf-8"))
     f = build(m, ev)
+    f["mood"] = mood(m["series"], m.get("heat"))
+    f["track"] = track(m["series"])
+    f["live"] = grade_live(log_live(f), m["series"]["ixic"])
     (ROOT / "data/forecast.json").write_text(json.dumps(f, ensure_ascii=False, indent=1), encoding="utf-8")
     return f
 
