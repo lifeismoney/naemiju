@@ -10,7 +10,7 @@
 import html
 import json
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import hashlib
 from pathlib import Path
 
@@ -89,7 +89,7 @@ def page(title, desc, path, body, extra_head="", ads=True):
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 {extra_head}
 <style>
-:root{{color-scheme:light dark;--sky:#1D5BD8;--paper:light-dark(#F4F7FD,#0B1430);--sheet:light-dark(#fff,#111D40);--ink:light-dark(#10203F,#E9EEFB);--mute:light-dark(#5A6889,#9EABCB);--rule:light-dark(#D9E2F2,#22305A);--up:light-dark(#E5432F,#FF7A66);--dn:light-dark(#2F6BEB,#7EA6FF)}}
+:root{{color-scheme:light;--sky:#1D5BD8;--paper:light-dark(#F4F7FD,#0B1430);--sheet:light-dark(#fff,#111D40);--ink:light-dark(#10203F,#E9EEFB);--mute:light-dark(#5A6889,#9EABCB);--rule:light-dark(#D9E2F2,#22305A);--up:light-dark(#E5432F,#FF7A66);--dn:light-dark(#2F6BEB,#7EA6FF)}}
 *{{box-sizing:border-box}}body{{margin:0;background:var(--paper);color:var(--ink);font:17px/1.75 "Pretendard Variable",Pretendard,system-ui,sans-serif}}
 header{{background:var(--sky);color:#fff}}header div,main,footer div{{max-width:760px;margin:0 auto;padding:0 20px}}
 header div{{display:flex;align-items:center;gap:12px;padding-block:14px}}header a{{color:#fff;text-decoration:none;font-family:"Do Hyeon",sans-serif;font-size:24px}}
@@ -111,6 +111,36 @@ footer{{border-top:1px solid var(--rule);color:var(--mute);font-size:14px;paddin
 
 def fmt(v, d=2):
     return f"{v:,.{d}f}"
+
+
+CAFE_BY_DAY = {}
+
+
+def map_cafe(days):
+    """카페 글을 그 글이 다룬 미국장 거래일에 붙인다. 거래일 d의 마감은 한국시간 d+1 오전 6시."""
+    p = ROOT / "data/cafe.json"
+    if not p.exists():
+        return {}
+    items = json.loads(p.read_text(encoding="utf-8")).get("items", [])
+    out = {}
+    for a in items:
+        try:
+            t = datetime.strptime(a["date"], "%Y-%m-%d %H:%M")
+        except (KeyError, ValueError):
+            continue
+        done = [d for d in days if datetime.fromisoformat(d) + timedelta(days=1, hours=6) <= t]
+        if done:
+            out.setdefault(done[-1], []).append(a)
+    return out
+
+
+
+def cafe_html(iso):
+    posts = CAFE_BY_DAY.get(iso)
+    if not posts:
+        return ""
+    li = "".join(f'<li><a href="{e(a["url"])}" target="_blank" rel="noopener">{e(a["title"])}</a> <span class="mute">{e(a.get("board", ""))}</span></li>' for a in posts)
+    return f'<h2>이 날을 다룬 카페 글</h2><ul>{li}</ul>'
 
 
 def day_page(m, iso, prev_iso, next_iso):
@@ -160,7 +190,7 @@ def day_page(m, iso, prev_iso, next_iso):
 <h2>금리와 원자재</h2>
 <p>{e("미국채 금리 " + ", ".join(rates) + "." if rates else "")} {e(", ".join(others) + "." if others else "")}</p>
 <p class="mute">금리가 오르면 성장주에 부담, 내리면 우호적으로 받아들여지는 경우가 많습니다. <a href="{SITE}/glossary/fomc.html">FOMC와 금리</a></p>
-<a class="cta" href="{SITE}/">오늘 예보 보기</a>
+{cafe_html(iso)}<a class="cta" href="{SITE}/">오늘 예보 보기</a> <a class="cta" style="background:#03C75A" href="https://cafe.naver.com/naemiju" target="_blank" rel="noopener">카페 가입하고 매일 예보 받기</a>
 <p style="margin-top:28px">{" · ".join(nav)}</p>"""
     ld = {"@context": "https://schema.org", "@type": "Article", "headline": title, "description": desc,
           "datePublished": iso, "dateModified": iso, "inLanguage": "ko",
@@ -181,6 +211,7 @@ def main():
     existing = sorted(p.stem for p in out.glob("20*.html"))
     target = sorted(set(existing) | set(days[-BACKFILL:]))
     target = [d for d in target if d in days]  # 데이터가 있는 날만 다시 만든다
+    CAFE_BY_DAY.update(map_cafe(days))
     titles = {}
     for i, iso in enumerate(target):
         res = day_page(m, iso, target[i - 1] if i else None, target[i + 1] if i + 1 < len(target) else None)

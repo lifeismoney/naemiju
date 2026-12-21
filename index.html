@@ -24,7 +24,7 @@
    PICTURE 브랜드 블루 하늘 위에 그린 구름·비·햇살, 큰 예보 단어, 5일 예보 띠
    COLOUR 하늘 #1D5BD8 · 밤하늘 #0C2463 · 구름 #F4F7FD · 햇살(상승) #E5432F · 비(하락) #2F6BEB · 해 #FFC94A
    TYPE   예보 단어·섹션 제목 Do Hyeon(간판·자막체), 본문·숫자 Pretendard · LAYOUT 하늘 밴드 → 관측(차트) → 기상 변수(타임라인) → 돈의 흐름 → 참고 */
-:root{color-scheme:light dark;
+:root{color-scheme:light;
  --sky:#1D5BD8;--night:light-dark(#0C2463,#081A47);--paper:light-dark(#F4F7FD,#0B1430);--sheet:light-dark(#FFFFFF,#111D40);
  --ink:light-dark(#10203F,#E9EEFB);--mute:light-dark(#5A6889,#9EABCB);--rule:light-dark(#D9E2F2,#22305A);
  --up:light-dark(#E5432F,#FF7A66);--dn:light-dark(#2F6BEB,#7EA6FF);--sun:#FFC94A;--wash:light-dark(#E7EEFC,#18265A)}
@@ -80,6 +80,7 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
     <section class="cast" aria-labelledby="word">
       <div>
         <!--AUTO:hero--><p class="when">12월 21일 월요일 미국장 예보 <a class="ex" href="about.html" style="color:#7A4A00;text-decoration:none">규칙 점수 +1</a></p><h1 class="word long" id="word">구름 조금</h1><p class="say">대체로 맑지만 구름이 남아 있음. 서두르기보다 나눠서 볼 구간.</p><p class="why">나스닥이 50일 평균(25,028) 아래, 최근 5거래일 +5.5% 반등, VIX 17.4로 안정권. 23일 11월 PCE 물가 · 3분기 GDP 확정치 발표 주목.</p><!--/AUTO:hero-->
+        <a class="herojoin" href="https://cafe.naver.com/naemiju" target="_blank" rel="noopener">카페 가입하고 매일 아침 예보 받기</a>
       </div>
       <div class="art" aria-hidden="true">
         <svg viewBox="0 0 460 377">
@@ -270,13 +271,15 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 .cafe .ph{display:grid;place-items:center;color:var(--sky);font-family:"Do Hyeon";font-size:15px}
 .cafe b{display:block;font-size:15.5px;line-height:1.4;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cafe small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.herojoin{display:inline-flex;align-items:center;min-height:44px;margin-top:18px;padding:0 18px;border-radius:22px;background:#fff;color:var(--sky);font-weight:800;font-size:15px;text-decoration:none}.herojoin:focus-visible{outline:3px solid #FFC94A;outline-offset:2px}
+.cafemore.alt{background:none;color:#03A94D;border:1.5px solid #03C75A}
 .cafemore{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;padding:0 18px;border-radius:22px;background:#03C75A;color:#fff;font-weight:700;text-decoration:none}
 </style>
 <section class="band" aria-labelledby="cafeH" id="cafeSec" hidden>
   <div class="in">
     <div class="hd"><h2 id="cafeH">카페 새 글</h2><p id="cafeMeta">내미주 네이버 카페에 올라온 글, 한 시간마다 가져옴</p></div>
     <div class="cafe" id="cafeList"></div>
-    <a class="cafemore" href="https://cafe.naver.com/naemiju" target="_blank" rel="noopener">카페에서 전체 글 보기</a>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="cafemore" href="https://cafe.naver.com/naemiju" target="_blank" rel="noopener">카페 가입하고 매일 아침 예보 받기</a><a class="cafemore alt" href="https://cafe.naver.com/naemiju" target="_blank" rel="noopener">전체 글 보기</a></div>
   </div>
 </section>
 
@@ -431,7 +434,7 @@ fetch("data/market.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(m=
 /* 화면 테마 */
 const root=document.documentElement,tb=$("themeBtn");
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-const dark=()=>(root.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))==="dark";
+const dark=()=>root.dataset.theme==="dark";
 const setT=t=>{if(t)root.dataset.theme=t;tb.textContent=dark()?"밝게":"어둡게";for(const f of document.querySelectorAll(".plot"))f._draw&&f._draw()};
 setT(store("nmj-theme"));tb.addEventListener("click",()=>{const t=dark()?"light":"dark";store("nmj-theme",t);setT(t)});
 
@@ -494,10 +497,10 @@ fetch("data/forecast.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(
 /* 트레이딩뷰 차트: 버튼을 눌렀을 때만 불러온다. 지수는 무료 위젯에서 막혀 있어 같은 지수를 따르는 ETF로 연결 */
 let CUR="ixic";
 const TVSYM={ixic:["NASDAQ:QQQ","나스닥 지수는 위젯에서 제공되지 않아 나스닥100 ETF(QQQ)로 표시."],sox:["NASDAQ:SOXX","반도체 지수는 위젯에서 제공되지 않아 반도체 ETF(SOXX)로 표시."],spx:["AMEX:SPY","S&P500 지수는 위젯에서 제공되지 않아 S&P500 ETF(SPY)로 표시."],nvda:["NASDAQ:NVDA",""],avgo:["NASDAQ:AVGO",""]};
-const tvTheme=()=>{const t=document.documentElement.dataset.theme;return t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"};
+const tvTheme=()=>document.documentElement.dataset.theme==="dark"?"dark":"light";
 function tvInto(box,symbol){box.innerHTML='<div class="tradingview-widget-container" style="height:100%;width:100%"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div>';
  const sc=document.createElement("script");sc.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";sc.async=true;
- sc.text=JSON.stringify({autosize:true,symbol,interval:"D",timezone:"Asia/Seoul",theme:tvTheme(),style:"1",locale:"kr",allow_symbol_change:true,calendar:false,support_host:"https://www.tradingview.com"});
+ sc.text=JSON.stringify({autosize:true,symbol,interval:"D",timezone:"Asia/Seoul",theme:tvTheme(),style:"1",locale:"kr",allow_symbol_change:true,calendar:false,support_host:"https://www.tradingview.com",studies:[10,20,60,120,200].map(l=>({id:"MASimple@tv-basicstudies",inputs:{length:l}}))});
  box.firstChild.appendChild(sc)}
 function setMain(){const [sym,n]=TVSYM[CUR]||TVSYM.ixic,box=$("mainTV");$("mainNote").textContent=n;$("mainNote").hidden=!n;box.dataset.sym=sym;if(box.dataset.loaded)tvInto(box,sym)}
 const tvIO=("IntersectionObserver" in window)?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!e.target.dataset.loaded){e.target.dataset.loaded=1;tvInto(e.target,e.target.dataset.sym);tvIO.unobserve(e.target)}}),{rootMargin:"300px"}):null;
