@@ -41,7 +41,7 @@ def card_png_html(f, S):
 body{{background:#1D5BD8;color:#fff;font-family:"Pretendard Variable",sans-serif;position:relative}}
 .when{{position:absolute;left:64px;top:56px;font-size:32px;font-weight:700}}
 .word{{position:absolute;left:58px;top:150px;font-family:"Do Hyeon";font-size:{size}px;line-height:1;white-space:nowrap}}
-.say{{position:absolute;left:64px;top:{150 + size + 26}px;width:620px;font-size:27px;font-weight:600;line-height:1.45;opacity:.92}}
+.say{{position:absolute;left:64px;top:{150 + size + 26}px;width:620px;font-size:27px;font-weight:600;line-height:1.45;opacity:.92;word-break:keep-all}}
 .art{{position:absolute;right:50px;top:24px;width:400px}}
 .rows{{position:absolute;right:64px;bottom:96px;width:430px}}
 .r{{display:flex;justify-content:space-between;background:rgba(255,255,255,.15);border-radius:12px;padding:14px 20px;margin-top:10px;font-size:27px;font-weight:700}}
@@ -64,7 +64,7 @@ def share_page(f, iso):
 <meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{img}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<style>*{{box-sizing:border-box}}body{{margin:0;background:#F4F7FD;color:#10203F;font-family:"Pretendard Variable",sans-serif;line-height:1.6}}
+<style>*{{box-sizing:border-box}}body{{margin:0;background:#F4F7FD;color:#10203F;word-break:keep-all;font-family:"Pretendard Variable",sans-serif;line-height:1.6}}
 main{{max-width:760px;margin:0 auto;padding:28px 20px 60px}}img{{width:100%;height:auto;border-radius:20px;display:block}}
 p{{font-size:17px}}.why{{color:#5A6889;font-size:15.5px}}
 a.b{{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:24px;font-weight:800;text-decoration:none;margin:8px 8px 0 0}}
