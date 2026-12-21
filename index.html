@@ -149,6 +149,7 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 .mp{list-style:none;padding:0;margin:18px 0 0}.mp li{display:grid;grid-template-columns:92px minmax(0,1fr) 34px;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--rule);font-size:14.5px}
 .mp i{display:block;height:8px;border-radius:4px;background:var(--wash);overflow:hidden}.mp i b{display:block;height:100%;border-radius:4px}
 .mp small{grid-column:2/-1;color:var(--mute);font-size:13px}.mp em{font-style:normal;font-weight:700;text-align:right}
+.mprev{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mprev span{font-size:13.5px;color:var(--mute);background:var(--wash);border-radius:10px;padding:6px 10px}.mprev b{color:var(--ink);margin-left:4px}
 .rec .big{font-size:44px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
 .rec ol{list-style:none;padding:0;margin:14px 0 0}.rec li{display:grid;grid-template-columns:58px 34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--rule);font-size:14.5px}
 .rec li svg{width:30px;height:26px;background:var(--sky);border-radius:8px;padding:1px}.ok{color:var(--up);font-weight:700}.no{color:var(--mute)}
@@ -157,11 +158,11 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 <section class="band" aria-labelledby="moodH" id="moodSec" hidden>
   <div class="in moodg">
     <div>
-      <div class="hd"><h2 id="moodH">시장 심리</h2><p>0은 극단적 공포, 100은 극단적 탐욕</p></div>
+      <div class="hd"><h2 id="moodH">시장 심리</h2><p>CNN 공포·탐욕 지수. 0은 극단적 공포, 100은 극단적 탐욕</p></div>
       <svg class="gauge" viewBox="0 0 200 112" id="gauge" role="img" aria-label="시장 심리 게이지"></svg>
-      <p class="mv num" id="moodV"></p><p class="ml" id="moodL"></p>
+      <p class="mv num" id="moodV"></p><p class="ml" id="moodL"></p><div class="mprev" id="moodPrev"></div>
       <ul class="mp" id="moodP"></ul>
-      <p class="cap">CNN 공포·탐욕 지수를 본떠 공개 데이터로 계산. 매일 아침 갱신.</p>
+      <p class="cap" id="moodCap">CNN 공포·탐욕 지수를 본떠 공개 데이터로 계산. 매일 아침 갱신.</p>
     </div>
     <div class="rec">
       <div class="hd"><h2 id="recH">예보 성적표</h2><p>맞으면 맞았다고, 틀리면 틀렸다고 적음</p></div>
@@ -458,7 +459,7 @@ fetch("data/market.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(m=
 
 /* 시장 심리 + 예보 성적표 */
 const moodColor=v=>v<25?"#2F6BEB":v<45?"#6E94F0":v<55?"#9AA6BF":v<75?"#F07A66":"#E5432F";
-function renderMood(f){const m=f.mood,t=f.track,l=f.live;if(!m&&!t)return;$("moodSec").hidden=false;
+function renderMood(f){const m=window.__cnn?null:f.mood,t=f.track,l=f.live;if(!m&&!t)return;$("moodSec").hidden=false;
  if(m){const a=Math.PI*(1-m.value/100),x=100+78*Math.cos(a),y=100-78*Math.sin(a);
   const seg=[[0,25,"#2F6BEB"],[25,45,"#8FAEF5"],[45,55,"#C3CBDC"],[55,75,"#F5A394"],[75,100,"#E5432F"]].map(([s0,s1,c])=>{const p=v=>{const r=Math.PI*(1-v/100);return[100+88*Math.cos(r),100-88*Math.sin(r)]};const[a1,b1]=p(s0),[a2,b2]=p(s1);return`<path d="M${a1} ${b1}A88 88 0 0 1 ${a2} ${b2}" stroke="${c}" stroke-width="16" fill="none"/>`}).join("");
   $("gauge").innerHTML=seg+`<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="var(--ink)"/>`;
@@ -492,6 +493,19 @@ const tvmClose=()=>{tvm.classList.remove("open");$("tvmBox").innerHTML=""};
 $("tvmClose").addEventListener("click",tvmClose);tvm.addEventListener("click",e=>{if(e.target===tvm)tvmClose()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tvm.classList.contains("open"))tvmClose()});
 ["heatS","heatX"].forEach(id=>$(id).addEventListener("click",e=>{const d=e.target.closest("[data-t]");if(!d)return;$("tvmH").textContent=d.dataset.n+" ("+d.dataset.t+")";tvm.classList.add("open");tvInto($("tvmBox"),d.dataset.t)}));
+
+/* CNN 공포·탐욕 지수가 있으면 그걸로 게이지를 덮어쓴다 */
+const KR_RATING={"extreme fear":"극단적 공포","fear":"공포","neutral":"중립","greed":"탐욕","extreme greed":"극단적 탐욕"};
+function drawGauge(v){const a=Math.PI*(1-v/100),x=100+78*Math.cos(a),y=100-78*Math.sin(a);
+ const seg=[[0,25,"#2F6BEB"],[25,45,"#8FAEF5"],[45,55,"#C3CBDC"],[55,75,"#F5A394"],[75,100,"#E5432F"]].map(([s0,s1,c])=>{const p=t=>{const r=Math.PI*(1-t/100);return[100+88*Math.cos(r),100-88*Math.sin(r)]};const[a1,b1]=p(s0),[a2,b2]=p(s1);return`<path d="M${a1} ${b1}A88 88 0 0 1 ${a2} ${b2}" stroke="${c}" stroke-width="16" fill="none"/>`}).join("");
+ $("gauge").innerHTML=seg+`<line x1="100" y1="100" x2="${x}" y2="${y}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="var(--ink)"/>`}
+fetch("data/market.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(m=>{const c=m&&m.cnnfg;if(!c)return;window.__cnn=1;$("moodSec").hidden=false;
+ drawGauge(c.score);$("moodV").textContent=c.score;$("moodV").style.color=moodColor(c.score);$("moodL").textContent=KR_RATING[c.rating]||c.rating;
+ const P=c.prev||{},lab=[["previous_close","전일"],["previous_1_week","1주 전"],["previous_1_month","1달 전"],["previous_1_year","1년 전"]];
+ $("moodPrev").innerHTML=lab.filter(([k])=>P[k]!=null).map(([k,l])=>`<span>${l}<b>${P[k]}</b></span>`).join("");
+ $("moodP").innerHTML=(c.parts||[]).map(p=>`<li><span>${esc(p.name)}</span><i><b style="width:${p.v}%;background:${moodColor(p.v)}"></b></i><em>${p.v}</em><small>${esc(KR_RATING[p.rating]||p.rating||"")}</small></li>`).join("");
+ const t=c.time?new Date(c.time):null,ts=t?`${t.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric"})} 기준`:"";
+ $("moodCap").innerHTML=`출처: <a href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener" style="color:var(--sky)">CNN Fear &amp; Greed Index</a>, ${ts}. 매일 아침 갱신.`}).catch(()=>{});
 }
 </script>
 </body>
