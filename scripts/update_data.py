@@ -11,6 +11,7 @@ import math
 import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import pandas as pd
@@ -107,11 +108,34 @@ def fetch_yahoo(ticker, period, interval):
         recent = t.history(period="5d", interval="1d", auto_adjust=False)
         df = pd.concat([df, recent])
         df = df[~df.index.duplicated(keep="last")].sort_index()
+        try:  # 개별 종목은 일봉 반영이 늦을 때가 있어 다른 경로로 한 번 더
+            dl = yf.download(ticker, period="5d", interval="1d", auto_adjust=False, progress=False)
+            if hasattr(dl.columns, "levels"):
+                dl.columns = dl.columns.get_level_values(0)
+            df = pd.concat([df, dl[["Close"]]])
+            df = df[~df.index.duplicated(keep="last")].sort_index()
+        except Exception:  # noqa: BLE001
+            pass
     df = df.dropna(subset=["Close"])
     if len(df) < 2:
         raise ValueError("데이터 부족")
     dates = [d.strftime("%Y-%m-%d") for d in df.index]
-    return dates, [float(x) for x in df["Close"]]
+    closes = [float(x) for x in df["Close"]]
+    if interval == "1d":
+        try:  # 그래도 비면 정규장 마감가로 마지막 날을 채운다(장 마감 뒤에만)
+            info = t.info or {}
+            ts, px = info.get("regularMarketTime"), info.get("regularMarketPrice")
+            if ts and px:
+                ny = datetime.fromtimestamp(ts, ZoneInfo("America/New_York"))
+                d = ny.strftime("%Y-%m-%d")
+                now_ny = datetime.now(ZoneInfo("America/New_York"))
+                closed = now_ny.date() > ny.date() or now_ny.hour * 60 + now_ny.minute >= 16 * 60 + 10
+                if d > dates[-1] and closed and ny.weekday() < 5:
+                    dates.append(d)
+                    closes.append(float(px))
+        except Exception:  # noqa: BLE001
+            pass
+    return dates, closes
 
 
 def get(url):
