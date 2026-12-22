@@ -92,9 +92,11 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
         <svg viewBox="0 0 460 377">
           <g id="artSun"><circle cx="318" cy="118" r="70" fill="#FFC94A"/>
           <circle cx="318" cy="118" r="94" fill="#FFC94A" opacity=".18"/></g>
+          <g id="artCloud">
           <path d="M96 262h250a62 62 0 0 0 6-123.7A86 86 0 0 0 186 128a68 68 0 0 0-90 64 35 35 0 0 0 0 70z" fill="#fff"/>
           <path d="M96 262h250a62 62 0 0 0 26-118" fill="none" stroke="#D5E2FB" stroke-width="10" stroke-linecap="round"/>
           <path d="M120 256h200" stroke="#E4ECFB" stroke-width="14" stroke-linecap="round"/>
+          </g>
           <g fill="#BFD3FA" id="artRain"><rect class="drop" x="150" y="282" width="7" height="24" rx="3.5"/><rect class="drop" x="214" y="290" width="7" height="24" rx="3.5" style="animation-delay:.5s"/><rect class="drop" x="278" y="282" width="7" height="24" rx="3.5" style="animation-delay:1s"/></g>
         </svg>
       </div>
@@ -385,7 +387,7 @@ const renderTL=list=>{let split=false;$("tl").innerHTML=list.map(e=>{let pre="";
  return pre+'<li><time>'+esc(e.md)+'<small>'+esc(e.wd)+'</small></time><span class="dot '+(s==="hot"?"hit":s)+'"></span><div><h3>'+esc(e.name)+'<span class="tag '+(s==="hot"?"t-hot":s==="cool"?"t-ok":"t-next")+'">'+esc(tag)+'</span></h3><p>'+esc(e.what||"")+(e.glossary?' <a href="glossary/'+esc(e.glossary)+'.html" style="color:var(--sky)">자세히</a>':'')+'</p>'+
  (e.past&&e.result?'<p class="res"><b>결과</b> '+esc(e.result)+'</p>':'')+(!e.past&&e.rise?'<p class="res"><b>오르려면</b> '+esc(e.rise)+'</p>':'')+(e.market?'<p class="res"><b>시장 반응</b> '+esc(e.market)+'</p>':'')+'</div></li>'}).join('')};
 fetch("data/forecast.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(f=>{if(!f)return;F=f;renderFive(f.five);renderTL(f.timeline);
- $("artRain").style.display=f.icon==="rain"?"":"none";$("artSun").style.display=f.icon==="rain"||f.icon==="cloud"?"none":""}).catch(()=>{});
+ $("artRain").style.display=f.icon==="rain"?"":"none";$("artSun").style.display=f.icon==="rain"||f.icon==="cloud"?"none":"";const clear=f.icon==="sun";$("artCloud").style.display=clear?"none":"";$("artSun").setAttribute("transform",clear?"translate(-148 40) scale(1.5) translate(-35 -20)":"")}).catch(()=>{});
 
 fetch("data/etfs.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;$("twins").innerHTML=d.groups.map(g=>'<p class="tg">'+esc(g.index)+'</p>'+g.funds.map((f,i)=>'<div class="twin'+(i?'':' best')+'"><b>'+esc(f.t)+'</b><span>연 '+esc(f.fee)+'</span>'+(f.note?'<small>'+esc(f.note)+'</small>':'')+'</div>').join('')).join('');$("twinsM").textContent="운용사 공시 연 보수, "+(+d.checked.slice(5,7))+"월 "+(+d.checked.slice(8))+"일 확인. 위가 가장 쌈. 새로 나온 ETF는 규모가 작아 호가 차이가 클 수 있음. 이미 가진 걸 팔고 갈아타면 세금이 생길 수 있음."}).catch(()=>{});
 fetch("data/weekly.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(w=>{if(!w)return;
@@ -461,8 +463,10 @@ $("agree").addEventListener("click",()=>{store("nmj-consent","1");cs.classList.r
 /* 예보 카드 */
 const text=()=>"[내미주] "+(F?F.targetLabel+": "+F.word:"")+"\n"+(S.ixic?"나스닥 "+fmt(S.ixic.last,2)+" ("+sgn(S.ixic.chg1d)+"%), 고점 대비 "+S.ixic.dd+"%\n":"")+(S.vix?"VIX "+fmt(S.vix.last,2)+"\n":"")+"23일 PCE 물가 주목\n투자 권유 아님";
 const card=()=>{const c=document.createElement("canvas");c.width=1080;c.height=1350;const x=c.getContext("2d"),D='"Do Hyeon",sans-serif',P='"Pretendard Variable",sans-serif';
- x.fillStyle="#1D5BD8";x.fillRect(0,0,1080,1350);x.fillStyle="#FFC94A";x.beginPath();x.arc(820,300,120,0,7);x.fill();
- x.fillStyle="#fff";x.beginPath();x.moveTo(420,470);x.lineTo(860,470);x.arc(860,370,100,Math.PI/2,-Math.PI/2,true);x.arc(640,300,150,-.3,Math.PI+.4,true);x.arc(470,420,60,-Math.PI/2,Math.PI/2,true);x.fill();
+ const ic=F?F.icon:"part";x.fillStyle="#1D5BD8";x.fillRect(0,0,1080,1350);
+ if(ic!=="cloud"&&ic!=="rain"&&ic!=="storm"){x.fillStyle="#FFC94A";x.beginPath();ic==="sun"?x.arc(720,330,170,0,7):x.arc(820,300,120,0,7);x.fill()}
+ if(ic!=="sun"){x.fillStyle=ic==="storm"?"#DCE3F2":"#fff";x.beginPath();x.moveTo(420,470);x.lineTo(860,470);x.arc(860,370,100,Math.PI/2,-Math.PI/2,true);x.arc(640,300,150,-.3,Math.PI+.4,true);x.arc(470,420,60,-Math.PI/2,Math.PI/2,true);x.fill();
+  if(ic==="rain"||ic==="storm"){x.fillStyle="#BFD3FA";[520,640,760].forEach(px=>{x.fillRect(px,510,14,52)})}}
  x.font="600 40px "+P;x.fillText(F?F.targetLabel:"",80,140);const w=F?F.word:"";x.font=(w.length>2?220:320)+"px "+D;x.fillText(w,64,800);
  x.font="600 44px "+P;[["나스닥",S.ixic],["반도체",S.sox],["VIX",S.vix]].forEach((r,i)=>{if(!r[1])return;const y=960+i*110;x.globalAlpha=.16;x.fillRect(80,y-70,920,92);x.globalAlpha=1;x.fillText(r[0],110,y);const t=r[0]==="VIX"?fmt(r[1].last,2):"고점 대비 "+r[1].dd+"%";x.fillText(t,970-x.measureText(t).width,y)});
  x.font="500 32px "+P;x.globalAlpha=.8;x.fillText("내미주 · 투자 권유 아님",80,1290);return c.toDataURL("image/png")};
