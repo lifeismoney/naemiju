@@ -467,7 +467,7 @@ const card=()=>{const c=document.createElement("canvas");c.width=1080;c.height=1
  if(ic!=="cloud"&&ic!=="rain"&&ic!=="storm"){x.fillStyle="#FFC94A";x.beginPath();ic==="sun"?x.arc(720,330,170,0,7):x.arc(820,300,120,0,7);x.fill()}
  if(ic!=="sun"){x.fillStyle=ic==="storm"?"#DCE3F2":"#fff";x.beginPath();x.moveTo(420,470);x.lineTo(860,470);x.arc(860,370,100,Math.PI/2,-Math.PI/2,true);x.arc(640,300,150,-.3,Math.PI+.4,true);x.arc(470,420,60,-Math.PI/2,Math.PI/2,true);x.fill();
   if(ic==="rain"||ic==="storm"){x.fillStyle="#BFD3FA";[520,640,760].forEach(px=>{x.fillRect(px,510,14,52)})}}
- x.font="600 40px "+P;x.fillText(F?F.targetLabel:"",80,140);const w=F?F.word:"";x.font=(w.length>2?220:320)+"px "+D;x.fillText(w,64,800);
+ x.fillStyle="#fff";x.font="600 40px "+P;x.fillText(F?F.targetLabel:"",80,140);const w=F?F.word:"";x.font=(w.length>2?220:320)+"px "+D;x.fillText(w,64,800);
  x.font="600 44px "+P;[["나스닥",S.ixic],["반도체",S.sox],["VIX",S.vix]].forEach((r,i)=>{if(!r[1])return;const y=960+i*110;x.globalAlpha=.16;x.fillRect(80,y-70,920,92);x.globalAlpha=1;x.fillText(r[0],110,y);const t=r[0]==="VIX"?fmt(r[1].last,2):"고점 대비 "+r[1].dd+"%";x.fillText(t,970-x.measureText(t).width,y)});
  x.font="500 32px "+P;x.globalAlpha=.8;x.fillText("내미주 · 투자 권유 아님",80,1290);return c.toDataURL("image/png")};
 const sh=$("share");
