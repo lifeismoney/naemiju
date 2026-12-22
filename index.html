@@ -509,7 +509,7 @@ function renderMood(f){const m=window.__cnn?null:f.mood,t=f.track,l=f.live;if(!m
  if(l&&l.n)$("recLive").innerHTML=`<p class="big num">${l.hits}/${l.n} 적중</p><p class="cap">${md(l.since)}부터 실제로 낸 예보 기록</p>`;
  else if(l)$("recLive").innerHTML=`<p class="big">기록 시작</p><p class="cap">${l.since?md(l.since):""} 예보부터 매일 채점해 여기 쌓임</p>`;
  if(t)$("recBack").textContent=`같은 규칙을 지난 ${t.n}거래일(${md(t.from)}~)에 그대로 적용하면 ${t.rate}% 적중. 그 기간 나스닥이 오른 날은 ${t.upRate}%. 하루 방향은 맞히기 어려우니 예보는 분위기 참고용으로만.`;
- const rows=(l&&l.n?l.recent.map(r=>({date:r.target,icon:r.score>=3?"sun":r.score>=1?"part":r.score>=-1?"cloud":"rain",word:r.word,chg:r.chg,hit:r.hit})):[]).concat(t?t.recent:[]).slice(0,7);
+ const seenD=new Set(),rows=(l&&l.n?l.recent.map(r=>({date:r.target,icon:r.score>=3?"sun":r.score>=1?"part":r.score>=-1?"cloud":"rain",word:r.word,chg:r.chg,hit:r.hit})):[]).concat(t?t.recent:[]).filter(r=>!seenD.has(r.date)&&seenD.add(r.date)).slice(0,7);
  $("recList").innerHTML=rows.map(r=>`<li><span>${md(r.date)}</span>${icon(r.icon)}<span>${esc(r.word)} · 나스닥 ${r.chg>0?"+":""}${r.chg}%</span><span class="${r.hit?"ok":"no"}">${r.hit?"적중":"빗나감"}</span></li>`).join("")}
 fetch("data/forecast.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(f=>{if(f)renderMood(f)}).catch(()=>{});
 

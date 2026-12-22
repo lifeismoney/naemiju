@@ -119,8 +119,12 @@ def fetch_yahoo(ticker, period, interval):
     df = df.dropna(subset=["Close"])
     if len(df) < 2:
         raise ValueError("데이터 부족")
-    dates = [d.strftime("%Y-%m-%d") for d in df.index]
-    closes = [float(x) for x in df["Close"]]
+    # 출처마다 시간대 표기가 달라 같은 날이 두 번 들어올 수 있으므로 날짜 문자열로 하나만 남긴다
+    by_day = {}
+    for d, v in zip(df.index, df["Close"]):
+        by_day[d.strftime("%Y-%m-%d")] = float(v)
+    dates = sorted(by_day)
+    closes = [by_day[d] for d in dates]
     if interval == "1d":
         try:  # 그래도 비면 정규장 마감가로 마지막 날을 채운다(장 마감 뒤에만)
             info = t.info or {}
