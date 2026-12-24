@@ -68,8 +68,13 @@ HEAT_SECTORS = [("XLK","기술"),("XLC","통신"),("XLY","경기소비재"),("XL
     ("XLE","에너지"),("XLP","필수소비재"),("XLU","유틸리티"),("XLB","소재"),("XLRE","부동산")]
 
 
-def fetch_heat():
-    """대형주·섹터 ETF의 하루·5일 등락률. 한 번에 받아 요청 수를 줄인다."""
+def fetch_heat(ref_dates=None, old=None):
+    """대형주·섹터 ETF의 하루·5일 등락률. 한 번에 받아 요청 수를 줄인다.
+    야후가 최근 거래일 하나를 빠뜨리면(ref_dates=나스닥 날짜에는 있는데 여기엔 없음) 지난번에 저장한 종가로 메운다."""
+    prevc = {}
+    for r in ((old or {}).get("stocks", []) + (old or {}).get("sectors", [])):
+        if r.get("c") is not None:
+            prevc[r["t"]] = (r["asOf"], r["c"])
     allt = [t for t, _ in HEAT_STOCKS + HEAT_SECTORS]
     df = yf.download(allt, period="1mo", interval="1d", auto_adjust=False, progress=False, group_by="column")["Close"]
     rows = {}
@@ -77,8 +82,15 @@ def fetch_heat():
         c = df[t].dropna() if t in df else None
         if c is None or len(c) < 6:
             continue
+        c = pd.Series(c.values, index=[d.strftime("%Y-%m-%d") for d in c.index])
+        c = c[~c.index.duplicated(keep="last")]
+        if t in prevc and prevc[t][0] not in c.index and ref_dates and prevc[t][0] in ref_dates and prevc[t][0] > c.index[0]:
+            c = pd.concat([c, pd.Series([prevc[t][1]], index=[prevc[t][0]])]).sort_index()
+        gap = bool(ref_dates) and any(c.index[-2] < d < c.index[-1] for d in ref_dates)
         rows[t] = {"d1": round((c.iloc[-1] / c.iloc[-2] - 1) * 100, 2), "d5": round((c.iloc[-1] / c.iloc[-6] - 1) * 100, 2),
-                   "asOf": c.index[-1].strftime("%Y-%m-%d")}
+                   "asOf": c.index[-1], "c": round(float(c.iloc[-1]), 4)}
+        if gap:
+            rows[t]["gap"] = True
     pack = lambda lst: [dict(t=t, n=n, **rows[t]) for t, n in lst if t in rows]
     return {"stocks": pack(HEAT_STOCKS), "sectors": pack(HEAT_SECTORS)}
 
@@ -196,7 +208,17 @@ def main():
 
     for key, (ticker, name, period, interval, digits) in YAHOO.items():
         try:
-            series[key] = summarize(name, *fetch_yahoo(ticker, period, interval), digits)
+            dates, closes = fetch_yahoo(ticker, period, interval)
+            prev = old.get("series", {}).get(key, {})
+            if interval == "1d" and prev.get("dates") and prev.get("close"):
+                # 야후가 최근 하루를 통째로 빠뜨릴 때가 있어(12/22 사례), 이전에 받아 둔 날은 살려 둔다
+                got = dict(zip(dates, closes))
+                for d, v in zip(prev["dates"][-15:], prev["close"][-15:]):
+                    if d not in got and dates[0] <= d <= dates[-1]:
+                        got[d] = v
+                dates = sorted(got)
+                closes = [got[d] for d in dates]
+            series[key] = summarize(name, dates, closes, digits)
         except Exception as e:  # noqa: BLE001 — 한 종목 실패가 전체를 막지 않게
             failed.append(f"{key}: {e}")
 
@@ -232,7 +254,7 @@ def main():
 
     heatmap = old.get("heat")
     try:
-        heatmap = fetch_heat()
+        heatmap = fetch_heat(set(series.get("ixic", {}).get("dates", [])[-10:]), old.get("heat"))
     except Exception as e:  # noqa: BLE001
         failed.append(f"heat: {e}")
 
