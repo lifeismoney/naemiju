@@ -79,7 +79,8 @@ function analyze(d, c) {
   return { asOf: d[t], since: d[0].slice(0, 4), last: r(c[t]), ma50: r(ma50[t]), ma200: r(ma200[t]),
     d200: r1((c[t] / ma200[t] - 1) * 100), cross: ma50[t] > ma200[t] ? "골든" : "데드", mom12: r1(mom12 * 100),
     rsi2: Math.round(r2[t]), rsi14: Math.round(r14[t]), hi52: r(hi), lo52: r(lo),
-    state: now, verdict, same: st, base, rules };
+    state: now, verdict, same: st, base, rules,
+    spark: { c: c.slice(-260).map(r), m200: ma200.slice(-260).map(x => x == null ? null : r(x)), m50: ma50.slice(-260).map(x => x == null ? null : r(x)) } };
 }
 function text(a) {
   const s = a.state, f = x => x.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -109,7 +110,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { headers: { ...cors(req), "Access-Control-Allow-Methods": "GET" } });
-    const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "_v=2", { method: "GET" });
+    const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "_v=3", { method: "GET" });
     const hit = await cache.match(key);
     if (hit) { const h = new Response(hit.body, hit); Object.entries(cors(req)).forEach(([k, v]) => h.headers.set(k, v)); return h; }
     let res;
