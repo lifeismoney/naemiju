@@ -74,6 +74,8 @@ def analyze(c):
     if st and base:
         gap = st["win"] - base["win"]
         verdict = "유리" if gap >= 4 else "불리" if gap <= -4 else "중립"
+        if st["n"] < 150:  # 같은 상태가 드물었으면 우연일 수 있어 판단을 미룬다
+            verdict, st["few"] = "중립", True
         st["gap"] = round(gap, 1)
 
     last, m50, m200 = float(c.iloc[t]), float(ma50.iloc[t]), float(ma200.iloc[t])
@@ -104,7 +106,8 @@ def text(name, a):
     if st and b:
         cond = "추세·모멘텀이 같았던" if st.get("loose") else "이렇게 세 조건이 같았던"
         out += (f" {a['since']}년 이후 {cond} {st['n']:,}일 중 {H}거래일 뒤 오른 날은 {st['win']}%"
-                f"(평소 {b['win']}%), 중간값 {st['med']:+.2f}%.")
+                f"(평소 {b['win']}%), 중간값 {st['med']:+.2f}%."
+                + (" 같은 상태였던 날이 적어 우연일 수 있어 중립으로 봄." if st.get("few") else ""))
     return out
 
 
