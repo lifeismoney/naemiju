@@ -203,6 +203,34 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
   </div>
 </section>
 
+<section class="band" aria-labelledby="caiH" id="caiSec" hidden>
+  <div class="in">
+    <div class="hd"><h2 id="caiH">차트 진단</h2><p>추세·모멘텀·단기 과매도 세 규칙으로 차트를 읽고, 같은 차트였던 과거 날들의 20거래일 뒤 성적을 셈</p></div>
+    <div class="cai-tabs" id="caiTabs" role="tablist"></div>
+    <div class="cai" id="caiCard"></div>
+    <p class="cai-foot" id="caiFoot"></p>
+  </div>
+</section>
+<style>
+.cai-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none}.cai-tabs::-webkit-scrollbar{display:none}
+.cai-tabs button{flex:none;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:14.5px;cursor:pointer}
+.cai-tabs button[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.cai-tabs button i{font-style:normal;font-size:12px;margin-left:6px;font-weight:700}
+.cai{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,48px);align-items:start}
+.cai h3{font-size:26px;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vd{font-size:14px;font-weight:700;border-radius:6px;padding:3px 10px}.vd.g{background:light-dark(#FDE3DF,#3D1712);color:var(--up)}.vd.b{background:light-dark(#E1EAFE,#16285C);color:var(--dn)}.vd.n{background:var(--wash);color:var(--mute)}
+.cai .say{font-size:16px;font-weight:400;margin-top:10px}
+.cai svg{width:100%;height:auto;display:block;margin-top:14px}
+.cai .lg{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:6px}.cai .lg span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px;background:currentColor}
+.rul{list-style:none;padding:0;margin:0;border-top:2px solid var(--ink)}
+.rul li{padding:12px 0;border-bottom:1px solid var(--rule)}
+.rul .k{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.rul .k em{font-style:normal}.rul p{font-size:14px;color:var(--mute);margin-top:3px}
+.cai .tvb{margin-top:14px}
+.cai-foot{font-size:13.5px;color:var(--mute);margin-top:18px}
+@media(max-width:860px){.cai{grid-template-columns:minmax(0,1fr)}}
+</style>
+
 <div class="in adwrap"><p class="adlab">광고</p><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-9320999173846147" data-ad-slot="8914497099" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>
 
 <style>
@@ -539,6 +567,26 @@ $("tvmClose").addEventListener("click",tvmClose);tvm.addEventListener("click",e=
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&tvm.classList.contains("open"))tvmClose()});
 ["heatS","heatX"].forEach(id=>$(id).addEventListener("click",e=>{const d=e.target.closest("[data-t]");if(!d)return;$("tvmH").textContent=d.dataset.n+" ("+d.dataset.t+")";tvm.classList.add("open");tvInto($("tvmBox"),d.dataset.t)}));
 
+/* 차트 진단 */
+fetch("data/chart_ai.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.items||!d.items.length)return;$("caiSec").hidden=false;
+ const L={유리:"g",불리:"b",중립:"n"},f=(x,k=2)=>(+x).toLocaleString("ko-KR",{maximumFractionDigits:k}),pct=s=>s?s.win+"%":"-";
+ const spark=a=>{const c=a.spark.c,m2=a.spark.m200,m5=a.spark.m50,all=c.concat(m2.filter(x=>x!=null),m5.filter(x=>x!=null)),lo=Math.min(...all),hi=Math.max(...all),W=600,Hh=200,
+  X=i=>(i/(c.length-1)*W).toFixed(1),Y=v=>(Hh-6-(v-lo)/(hi-lo||1)*(Hh-12)).toFixed(1),
+  pl=(arr,col,w)=>{let p="";arr.forEach((v,i)=>{if(v==null)return;p+=(p?"L":"M")+X(i)+" "+Y(v)});return p?`<path d="${p}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`:""};
+  return`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(a.name)} 최근 1년 가격과 이동평균">${pl(m2,"#9AA6BF",2)}${pl(m5,"#F0A040",2)}${pl(c,"var(--sky)",2.6)}<circle cx="${X(c.length-1)}" cy="${Y(c[c.length-1])}" r="4.5" fill="var(--sky)"/></svg><div class="lg"><span style="color:var(--sky)">가격</span><span style="color:#F0A040">50일선</span><span style="color:#9AA6BF">200일선</span></div>`};
+ const draw=i=>{const a=d.items[i],s=a.state,r=a.rules,h=d.h;
+  [...$("caiTabs").children].forEach((b,j)=>b.setAttribute("aria-selected",j===i));
+  $("caiCard").innerHTML=`<div><h3>${esc(a.name)}<span class="vd ${L[a.verdict]}">과거 기준 ${esc(a.verdict)}</span></h3><p class="say">${esc(a.text)}</p>${spark(a)}<button class="pb alt tvb" type="button" data-tv="${esc(a.tv)}" data-n="${esc(a.name)}">트레이딩뷰 차트로 보기</button></div>
+  <ul class="rul"><li><div class="k"><span>추세 (200일선)</span><em class="${s.trend?"up":"dn"}">${s.trend?"위":"아래"} ${a.d200>0?"+":""}${a.d200}%</em></div><p>${a.since}년 이후 200일선 위였던 날, ${h}거래일 뒤 오른 비율 ${pct(r.trend.on)} · 아래였던 날 ${pct(r.trend.off)}</p></li>
+  <li><div class="k"><span>12개월 모멘텀</span><em class="${s.mom?"up":"dn"}">${a.mom12>0?"+":""}${a.mom12}%</em></div><p>플러스였던 날 ${pct(r.mom.on)} · 마이너스였던 날 ${pct(r.mom.off)}. 최근 한 달은 빼고 계산</p></li>
+  <li><div class="k"><span>단기 (2일 RSI)</span><em>${f(a.rsi2,0)} · ${esc(s.short)}</em></div><p>상승 추세 속 과매도(10 아래)였던 날 ${pct(r.dip.on)} · 평소 ${pct(r.dip.off)}</p></li>
+  <li><div class="k"><span>50일선 / 200일선</span><em>${a.cross}크로스</em></div><p>50일선 ${f(a.ma50)} · 200일선 ${f(a.ma200)}</p></li>
+  <li><div class="k"><span>52주 범위</span><em>${f(a.lo52)} ~ ${f(a.hi52)}</em></div><p>고점 대비 ${(a.last/a.hi52*100-100).toFixed(1)}% · 종가 ${f(a.last)} (${a.asOf.slice(5).replace("-","/")})</p></li></ul>`};
+ $("caiTabs").innerHTML=d.items.map((a,i)=>`<button type="button" role="tab" aria-selected="false">${esc(a.name)}<i class="${a.verdict==="유리"?"up":a.verdict==="불리"?"dn":""}">${a.verdict}</i></button>`).join("");
+ [...$("caiTabs").children].forEach((b,i)=>b.addEventListener("click",()=>draw(i)));draw(0);
+ $("caiCard").addEventListener("click",e=>{const b=e.target.closest("[data-tv]");if(!b)return;$("tvmH").textContent=b.dataset.n+" ("+b.dataset.tv+")";tvm.classList.add("open");tvInto($("tvmBox"),b.dataset.tv)});
+ $("caiFoot").textContent="'유리·불리'는 같은 차트 상태였던 과거 날들의 승률이 평소보다 4%p 넘게 높거나 낮다는 뜻이에요. 앞날을 맞히는 신호가 아니라 과거 통계이고, 지수는 무료 위젯 제한으로 같은 지수를 따르는 ETF 차트로 열려요. "+d.updated+" 갱신."
+}).catch(()=>{});
 /* CNN 공포·탐욕 지수가 있으면 그걸로 게이지를 덮어쓴다 */
 const KR_RATING={"extreme fear":"극단적 공포","fear":"공포","neutral":"중립","greed":"탐욕","extreme greed":"극단적 탐욕"};
 function drawGauge(v){const a=Math.PI*(1-v/100),x=100+78*Math.cos(a),y=100-78*Math.sin(a);

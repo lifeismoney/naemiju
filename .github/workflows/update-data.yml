@@ -32,6 +32,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -r scripts/requirements.txt
       - run: python scripts/update_data.py
+      - name: 차트 진단
+        run: python scripts/chart_ai.py
+        continue-on-error: true
       - run: python scripts/build_pages.py
       - run: python scripts/card.py
       - name: 아침 예보 알림
