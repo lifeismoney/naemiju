@@ -109,7 +109,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { headers: { ...cors(req), "Access-Control-Allow-Methods": "GET" } });
-    const cache = caches.default, key = new Request(url.toString(), { method: "GET" });
+    const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "_v=2", { method: "GET" });
     const hit = await cache.match(key);
     if (hit) { const h = new Response(hit.body, hit); Object.entries(cors(req)).forEach(([k, v]) => h.headers.set(k, v)); return h; }
     let res;
@@ -119,7 +119,7 @@ export default {
         if (!/^[\^A-Z0-9.\-=]{1,20}$/.test(t)) return J(req, { error: "티커 형식이 올바르지 않아요" }, 400);
         const p = await yahoo(t);
         const a = analyze(p.d, p.c);
-        if (!a) return J(req, { error: "상장한 지 2년이 안 돼 진단할 기록이 부족해요" }, 404, 3600);
+        if (!a) return J(req, { error: "상장한 지 2년이 안 돼 진단할 기록이 부족해요" }, 404, 600);
         res = J(req, { t, n: p.name, cur: p.cur, h: H, ...a, text: text(a) }, 200, 3 * 3600);
       } else if (url.pathname === "/s") {
         const q = (url.searchParams.get("q") || "").trim().slice(0, 40);

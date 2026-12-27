@@ -610,12 +610,12 @@ fetch("data/chart_ai.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(
   const a=ALL&&ALL[t],kn=(RH.find(x=>x.t===t)||{}).n;
   if(a){cardC({...a,name:a.k||a.n,t},AH,true);$("caiCard").scrollIntoView({block:"nearest",behavior:"smooth"});return}
   $("caiCard").innerHTML='<p class="say">'+esc(t)+' 차트를 처음부터 읽는 중이에요…</p>';
-  fetch(W+"/a?t="+encodeURIComponent(t)).then(r=>r.json()).then(j=>{if(j.error){$("caiCard").innerHTML='<p class="say">'+esc(t)+': '+esc(j.error)+'</p>';return}
+  fetch(W+"/a?t="+encodeURIComponent(t)+"&v=2").then(r=>r.json()).then(j=>{if(j.error){$("caiCard").innerHTML='<p class="say">'+esc(t)+': '+esc(j.error)+'</p>';return}
    cardC({...j,name:/[가-힣]/.test(kn||"")?kn:j.n,t},j.h||20,true);$("caiCard").scrollIntoView({block:"nearest",behavior:"smooth"})}).catch(()=>{$("caiCard").innerHTML='<p class="say">지금은 진단 서버에 연결이 안 돼요. 잠시 뒤 다시 해 주세요.</p>'})};
  q.addEventListener("focus",load);
  q.addEventListener("input",()=>load().then(()=>{const v=norm(q.value);sel=-1;if(!v){ul.hidden=true;return}
   remote(v);const ks=Object.keys(ALL||{});hits=ks.filter(t=>norm(t)===v).concat(ks.filter(t=>norm(t)!==v&&norm(t).startsWith(v)),ks.filter(t=>!norm(t).startsWith(v)&&(norm(ALL[t].n).includes(v)||norm(ALL[t].k||"").includes(v)))).slice(0,8);show()}));
- q.addEventListener("keydown",e=>{if(ul.hidden)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=(sel+(e.key==="ArrowDown"?1:-1)+SHOWN.length)%SHOWN.length;show()}else if(e.key==="Enter"){e.preventDefault();pick(SHOWN[sel<0?0:sel])}else if(e.key==="Escape")ul.hidden=true});
+ q.addEventListener("keydown",e=>{if(ul.hidden&&e.key!=="Enter")return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=(sel+(e.key==="ArrowDown"?1:-1)+SHOWN.length)%SHOWN.length;show()}else if(e.key==="Enter"){e.preventDefault();if(SHOWN.length)pick(SHOWN[sel<0?0:sel]);else{const w=setInterval(()=>{if(SHOWN.length){clearInterval(w);pick(SHOWN[0])}},150);setTimeout(()=>clearInterval(w),4000)}}else if(e.key==="Escape")ul.hidden=true});
  ul.addEventListener("click",e=>{const li=e.target.closest("[data-t]");if(li)pick(li.dataset.t)});
  document.addEventListener("click",e=>{if(!e.target.closest(".cai-q"))ul.hidden=true});
  $("caiTabs").innerHTML=d.items.map((a,i)=>`<button type="button" role="tab" aria-selected="false">${esc(a.name)}<i class="${a.verdict==="유리"?"up":a.verdict==="불리"?"dn":""}">${a.verdict}</i></button>`).join("");
