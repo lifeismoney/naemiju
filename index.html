@@ -133,6 +133,41 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 @media(max-width:860px){.obs{grid-template-columns:minmax(0,1fr)}}
 </style>
 <main>
+<section class="band" aria-labelledby="caiH" id="caiSec" hidden>
+  <div class="in">
+    <div class="hd"><h2 id="caiH">차트 진단</h2><p>추세·모멘텀·단기 과매도 세 규칙으로 차트를 읽고, 같은 차트였던 과거 날들의 20거래일 뒤 성적을 셈</p></div>
+    <div class="cai-q"><input id="caiQ" type="search" placeholder="종목 검색: 티커나 이름 (예: PLTR, 코스트코, SCHD)" autocomplete="off" aria-label="차트 진단할 종목 검색"><ul id="caiS" role="listbox" hidden></ul></div>
+    <div class="cai-tabs" id="caiTabs" role="tablist"></div>
+    <div class="cai" id="caiCard"></div>
+    <p class="cai-foot" id="caiFoot"></p>
+  </div>
+</section>
+<style>
+.cai-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none}.cai-tabs::-webkit-scrollbar{display:none}
+.cai-tabs button{flex:none;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:14.5px;cursor:pointer}
+.cai-tabs button[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.cai-tabs button i{font-style:normal;font-size:12px;margin-left:6px;font-weight:700}
+.cai{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,48px);align-items:start}
+.cai h3{font-size:26px;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vd{font-size:14px;font-weight:700;border-radius:6px;padding:3px 10px}.vd.g{background:light-dark(#FDE3DF,#3D1712);color:var(--up)}.vd.b{background:light-dark(#E1EAFE,#16285C);color:var(--dn)}.vd.n{background:var(--wash);color:var(--mute)}
+.cai .say{font-size:16px;font-weight:400;margin-top:10px}
+.cai svg{width:100%;height:auto;display:block;margin-top:14px}
+.cai .lg{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:6px}.cai .lg span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px;background:currentColor}
+.rul{list-style:none;padding:0;margin:0;border-top:2px solid var(--ink)}
+.rul li{padding:12px 0;border-bottom:1px solid var(--rule)}
+.rul .k{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.rul .k em{font-style:normal}.rul p{font-size:14px;color:var(--mute);margin-top:3px}
+.cai .tvb{margin-top:14px}
+.cai-q{position:relative;margin:4px 0 12px;max-width:520px}
+.cai-q input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px 16px;border:1.5px solid var(--rule);border-radius:14px;background:var(--sheet);color:var(--ink)}
+.cai-q input:focus{outline:none;border-color:var(--sky)}
+.cai-q ul{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);list-style:none;margin:0;padding:6px;background:var(--sheet);border:1px solid var(--rule);border-radius:14px;box-shadow:0 8px 24px light-dark(rgba(16,32,63,.14),rgba(0,0,0,.5));max-height:320px;overflow:auto}
+.cai-q li{padding:9px 10px;border-radius:9px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.cai-q li:hover,.cai-q li[aria-selected=true]{background:var(--wash)}.cai-q li b{font-weight:700}.cai-q li span{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cai .tvin{height:340px;margin-top:14px;border-radius:14px;overflow:hidden}
+.cai-foot{font-size:13.5px;color:var(--mute);margin-top:18px}
+@media(max-width:860px){.cai{grid-template-columns:minmax(0,1fr)}}
+</style>
 <section class="band" aria-labelledby="obsH">
   <div class="in">
     <div class="hd"><h2 id="obsH">관측소</h2><p id="obsMeta">트레이딩뷰 차트, 일봉·주봉 전환과 지표 추가 가능</p></div>
@@ -203,41 +238,6 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
   </div>
 </section>
 
-<section class="band" aria-labelledby="caiH" id="caiSec" hidden>
-  <div class="in">
-    <div class="hd"><h2 id="caiH">차트 진단</h2><p>추세·모멘텀·단기 과매도 세 규칙으로 차트를 읽고, 같은 차트였던 과거 날들의 20거래일 뒤 성적을 셈</p></div>
-    <div class="cai-q"><input id="caiQ" type="search" placeholder="종목 검색: 티커나 이름 (예: PLTR, 코스트코, SCHD)" autocomplete="off" aria-label="차트 진단할 종목 검색"><ul id="caiS" role="listbox" hidden></ul></div>
-    <div class="cai-tabs" id="caiTabs" role="tablist"></div>
-    <div class="cai" id="caiCard"></div>
-    <p class="cai-foot" id="caiFoot"></p>
-  </div>
-</section>
-<style>
-.cai-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none}.cai-tabs::-webkit-scrollbar{display:none}
-.cai-tabs button{flex:none;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:999px;padding:7px 14px;font:inherit;font-size:14.5px;cursor:pointer}
-.cai-tabs button[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.cai-tabs button i{font-style:normal;font-size:12px;margin-left:6px;font-weight:700}
-.cai{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,48px);align-items:start}
-.cai h3{font-size:26px;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.vd{font-size:14px;font-weight:700;border-radius:6px;padding:3px 10px}.vd.g{background:light-dark(#FDE3DF,#3D1712);color:var(--up)}.vd.b{background:light-dark(#E1EAFE,#16285C);color:var(--dn)}.vd.n{background:var(--wash);color:var(--mute)}
-.cai .say{font-size:16px;font-weight:400;margin-top:10px}
-.cai svg{width:100%;height:auto;display:block;margin-top:14px}
-.cai .lg{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:6px}.cai .lg span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px;background:currentColor}
-.rul{list-style:none;padding:0;margin:0;border-top:2px solid var(--ink)}
-.rul li{padding:12px 0;border-bottom:1px solid var(--rule)}
-.rul .k{display:flex;justify-content:space-between;gap:10px;font-weight:700}
-.rul .k em{font-style:normal}.rul p{font-size:14px;color:var(--mute);margin-top:3px}
-.cai .tvb{margin-top:14px}
-.cai-q{position:relative;margin:4px 0 12px;max-width:520px}
-.cai-q input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px 16px;border:1.5px solid var(--rule);border-radius:14px;background:var(--sheet);color:var(--ink)}
-.cai-q input:focus{outline:none;border-color:var(--sky)}
-.cai-q ul{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);list-style:none;margin:0;padding:6px;background:var(--sheet);border:1px solid var(--rule);border-radius:14px;box-shadow:0 8px 24px light-dark(rgba(16,32,63,.14),rgba(0,0,0,.5));max-height:320px;overflow:auto}
-.cai-q li{padding:9px 10px;border-radius:9px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:15px}
-.cai-q li:hover,.cai-q li[aria-selected=true]{background:var(--wash)}.cai-q li b{font-weight:700}.cai-q li span{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cai .tvin{height:340px;margin-top:14px;border-radius:14px;overflow:hidden}
-.cai-foot{font-size:13.5px;color:var(--mute);margin-top:18px}
-@media(max-width:860px){.cai{grid-template-columns:minmax(0,1fr)}}
-</style>
 
 <div class="in adwrap"><p class="adlab">광고</p><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-9320999173846147" data-ad-slot="8914497099" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>
 
