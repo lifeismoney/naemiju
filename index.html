@@ -206,6 +206,7 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 <section class="band" aria-labelledby="caiH" id="caiSec" hidden>
   <div class="in">
     <div class="hd"><h2 id="caiH">차트 진단</h2><p>추세·모멘텀·단기 과매도 세 규칙으로 차트를 읽고, 같은 차트였던 과거 날들의 20거래일 뒤 성적을 셈</p></div>
+    <div class="cai-q"><input id="caiQ" type="search" placeholder="종목 검색: 티커나 이름 (예: PLTR, 코스트코, SCHD)" autocomplete="off" aria-label="차트 진단할 종목 검색"><ul id="caiS" role="listbox" hidden></ul></div>
     <div class="cai-tabs" id="caiTabs" role="tablist"></div>
     <div class="cai" id="caiCard"></div>
     <p class="cai-foot" id="caiFoot"></p>
@@ -227,6 +228,13 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 .rul .k{display:flex;justify-content:space-between;gap:10px;font-weight:700}
 .rul .k em{font-style:normal}.rul p{font-size:14px;color:var(--mute);margin-top:3px}
 .cai .tvb{margin-top:14px}
+.cai-q{position:relative;margin:4px 0 12px;max-width:520px}
+.cai-q input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px 16px;border:1.5px solid var(--rule);border-radius:14px;background:var(--sheet);color:var(--ink)}
+.cai-q input:focus{outline:none;border-color:var(--sky)}
+.cai-q ul{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);list-style:none;margin:0;padding:6px;background:var(--sheet);border:1px solid var(--rule);border-radius:14px;box-shadow:0 8px 24px light-dark(rgba(16,32,63,.14),rgba(0,0,0,.5));max-height:320px;overflow:auto}
+.cai-q li{padding:9px 10px;border-radius:9px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.cai-q li:hover,.cai-q li[aria-selected=true]{background:var(--wash)}.cai-q li b{font-weight:700}.cai-q li span{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cai .tvin{height:340px;margin-top:14px;border-radius:14px;overflow:hidden}
 .cai-foot{font-size:13.5px;color:var(--mute);margin-top:18px}
 @media(max-width:860px){.cai{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -574,14 +582,27 @@ fetch("data/chart_ai.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(
   X=i=>(i/(c.length-1)*W).toFixed(1),Y=v=>(Hh-6-(v-lo)/(hi-lo||1)*(Hh-12)).toFixed(1),
   pl=(arr,col,w)=>{let p="";arr.forEach((v,i)=>{if(v==null)return;p+=(p?"L":"M")+X(i)+" "+Y(v)});return p?`<path d="${p}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`:""};
   return`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(a.name)} 최근 1년 가격과 이동평균">${pl(m2,"#9AA6BF",2)}${pl(m5,"#F0A040",2)}${pl(c,"var(--sky)",2.6)}<circle cx="${X(c.length-1)}" cy="${Y(c[c.length-1])}" r="4.5" fill="var(--sky)"/></svg><div class="lg"><span style="color:var(--sky)">가격</span><span style="color:#F0A040">50일선</span><span style="color:#9AA6BF">200일선</span></div>`};
- const draw=i=>{const a=d.items[i],s=a.state,r=a.rules,h=d.h;
-  [...$("caiTabs").children].forEach((b,j)=>b.setAttribute("aria-selected",j===i));
-  $("caiCard").innerHTML=`<div><h3>${esc(a.name)}<span class="vd ${L[a.verdict]}">과거 기준 ${esc(a.verdict)}</span></h3><p class="say">${esc(a.text)}</p>${spark(a)}<button class="pb alt tvb" type="button" data-tv="${esc(a.tv)}" data-n="${esc(a.name)}">트레이딩뷰 차트로 보기</button></div>
+ const cardC=(a,h,live)=>{const s=a.state,r=a.rules;
+  $("caiCard").innerHTML=`<div><h3>${esc(a.name)}${live?` <small style="font-size:15px;color:var(--mute);font-weight:600">${esc(a.t)}</small>`:""}<span class="vd ${L[a.verdict]}">과거 기준 ${esc(a.verdict)}</span></h3><p class="say">${esc(a.text)}</p>${live?'<div class="tvin" id="caiTV"></div>':spark(a)+`<button class="pb alt tvb" type="button" data-tv="${esc(a.tv)}" data-n="${esc(a.name)}">트레이딩뷰 차트로 보기</button>`}</div>
   <ul class="rul"><li><div class="k"><span>추세 (200일선)</span><em class="${s.trend?"up":"dn"}">${s.trend?"위":"아래"} ${a.d200>0?"+":""}${a.d200}%</em></div><p>${a.since}년 이후 200일선 위였던 날, ${h}거래일 뒤 오른 비율 ${pct(r.trend.on)} · 아래였던 날 ${pct(r.trend.off)}</p></li>
   <li><div class="k"><span>12개월 모멘텀</span><em class="${s.mom?"up":"dn"}">${a.mom12>0?"+":""}${a.mom12}%</em></div><p>플러스였던 날 ${pct(r.mom.on)} · 마이너스였던 날 ${pct(r.mom.off)}. 최근 한 달은 빼고 계산</p></li>
   <li><div class="k"><span>단기 (2일 RSI)</span><em>${f(a.rsi2,0)} · ${esc(s.short)}</em></div><p>상승 추세 속 과매도(10 아래)였던 날 ${pct(r.dip.on)} · 평소 ${pct(r.dip.off)}</p></li>
   <li><div class="k"><span>50일선 / 200일선</span><em>${a.cross}크로스</em></div><p>50일선 ${f(a.ma50)} · 200일선 ${f(a.ma200)}</p></li>
-  <li><div class="k"><span>52주 범위</span><em>${f(a.lo52)} ~ ${f(a.hi52)}</em></div><p>고점 대비 ${(a.last/a.hi52*100-100).toFixed(1)}% · 종가 ${f(a.last)} (${a.asOf.slice(5).replace("-","/")})</p></li></ul>`};
+  <li><div class="k"><span>52주 범위</span><em>${f(a.lo52)} ~ ${f(a.hi52)}</em></div><p>고점 대비 ${(a.last/a.hi52*100-100).toFixed(1)}% · 종가 ${f(a.last)} (${a.asOf.slice(5).replace("-","/")})</p></li></ul>`;
+  if(live)tvInto($("caiTV"),a.t.replace("^",""))};
+ const draw=i=>{[...$("caiTabs").children].forEach((b,j)=>b.setAttribute("aria-selected",j===i));cardC(d.items[i],d.h,false)};
+ /* 검색: 처음 입력할 때 전체 목록을 받아 온다 */
+ let ALL=null,AH=20,hits=[],sel=-1;const q=$("caiQ"),ul=$("caiS");
+ const load=()=>ALL?Promise.resolve():fetch("data/cai_all.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(x=>{ALL=x?x.items:{};AH=x?x.h:20}).catch(()=>{ALL={}});
+ const norm=x=>x.toLowerCase().replace(/[\s.\-]/g,"");
+ const show=()=>{ul.innerHTML=hits.map((t,i)=>`<li role="option" data-t="${esc(t)}" aria-selected="${i===sel}"><b>${esc(t)}</b><span>${esc(ALL[t].k?ALL[t].k+" · "+ALL[t].n:ALL[t].n)}</span></li>`).join("")||'<li aria-disabled="true"><span>목록에 없는 종목이에요. S&P500·나스닥100 종목과 주요 ETF만 있어요.</span></li>';ul.hidden=!q.value.trim()};
+ const pick=t=>{const a=ALL[t];if(!a)return;q.value="";ul.hidden=true;[...$("caiTabs").children].forEach(b=>b.setAttribute("aria-selected","false"));cardC({...a,name:a.k||a.n,t},AH,true);$("caiCard").scrollIntoView({block:"nearest",behavior:"smooth"})};
+ q.addEventListener("focus",load);
+ q.addEventListener("input",()=>load().then(()=>{const v=norm(q.value);sel=-1;if(!v){ul.hidden=true;return}
+  const ks=Object.keys(ALL);hits=ks.filter(t=>norm(t)===v).concat(ks.filter(t=>norm(t)!==v&&norm(t).startsWith(v)),ks.filter(t=>!norm(t).startsWith(v)&&(norm(ALL[t].n).includes(v)||norm(ALL[t].k||"").includes(v)))).slice(0,8);show()}));
+ q.addEventListener("keydown",e=>{if(ul.hidden)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=(sel+(e.key==="ArrowDown"?1:-1)+hits.length)%hits.length;show()}else if(e.key==="Enter"){e.preventDefault();pick(hits[sel<0?0:sel])}else if(e.key==="Escape")ul.hidden=true});
+ ul.addEventListener("click",e=>{const li=e.target.closest("[data-t]");if(li)pick(li.dataset.t)});
+ document.addEventListener("click",e=>{if(!e.target.closest(".cai-q"))ul.hidden=true});
  $("caiTabs").innerHTML=d.items.map((a,i)=>`<button type="button" role="tab" aria-selected="false">${esc(a.name)}<i class="${a.verdict==="유리"?"up":a.verdict==="불리"?"dn":""}">${a.verdict}</i></button>`).join("");
  [...$("caiTabs").children].forEach((b,i)=>b.addEventListener("click",()=>draw(i)));draw(0);
  $("caiCard").addEventListener("click",e=>{const b=e.target.closest("[data-tv]");if(!b)return;$("tvmH").textContent=b.dataset.n+" ("+b.dataset.tv+")";tvm.classList.add("open");tvInto($("tvmBox"),b.dataset.tv)});
