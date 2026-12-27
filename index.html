@@ -593,13 +593,13 @@ fetch("data/chart_ai.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(
  const draw=i=>{[...$("caiTabs").children].forEach((b,j)=>b.setAttribute("aria-selected",j===i));cardC(d.items[i],d.h,false)};
  /* 검색: 처음 입력할 때 전체 목록을 받아 온다 */
  let ALL=null,AH=20,hits=[],sel=-1;const q=$("caiQ"),ul=$("caiS");
- const load=()=>ALL?Promise.resolve():fetch("data/cai_all.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(x=>{ALL=x?x.items:{};AH=x?x.h:20}).catch(()=>{ALL={}});
+ const load=()=>ALL?Promise.resolve():fetch("data/cai_all.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(x=>{if(x){ALL=x.items;AH=x.h}}).catch(()=>{});
  const norm=x=>x.toLowerCase().replace(/[\s.\-]/g,"");
  const show=()=>{ul.innerHTML=hits.map((t,i)=>`<li role="option" data-t="${esc(t)}" aria-selected="${i===sel}"><b>${esc(t)}</b><span>${esc(ALL[t].k?ALL[t].k+" · "+ALL[t].n:ALL[t].n)}</span></li>`).join("")||'<li aria-disabled="true"><span>목록에 없는 종목이에요. S&P500·나스닥100 종목과 주요 ETF만 있어요.</span></li>';ul.hidden=!q.value.trim()};
  const pick=t=>{const a=ALL[t];if(!a)return;q.value="";ul.hidden=true;[...$("caiTabs").children].forEach(b=>b.setAttribute("aria-selected","false"));cardC({...a,name:a.k||a.n,t},AH,true);$("caiCard").scrollIntoView({block:"nearest",behavior:"smooth"})};
  q.addEventListener("focus",load);
  q.addEventListener("input",()=>load().then(()=>{const v=norm(q.value);sel=-1;if(!v){ul.hidden=true;return}
-  const ks=Object.keys(ALL);hits=ks.filter(t=>norm(t)===v).concat(ks.filter(t=>norm(t)!==v&&norm(t).startsWith(v)),ks.filter(t=>!norm(t).startsWith(v)&&(norm(ALL[t].n).includes(v)||norm(ALL[t].k||"").includes(v)))).slice(0,8);show()}));
+  const ks=Object.keys(ALL||{});hits=ks.filter(t=>norm(t)===v).concat(ks.filter(t=>norm(t)!==v&&norm(t).startsWith(v)),ks.filter(t=>!norm(t).startsWith(v)&&(norm(ALL[t].n).includes(v)||norm(ALL[t].k||"").includes(v)))).slice(0,8);show()}));
  q.addEventListener("keydown",e=>{if(ul.hidden)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=(sel+(e.key==="ArrowDown"?1:-1)+hits.length)%hits.length;show()}else if(e.key==="Enter"){e.preventDefault();pick(hits[sel<0?0:sel])}else if(e.key==="Escape")ul.hidden=true});
  ul.addEventListener("click",e=>{const li=e.target.closest("[data-t]");if(li)pick(li.dataset.t)});
  document.addEventListener("click",e=>{if(!e.target.closest(".cai-q"))ul.hidden=true});
