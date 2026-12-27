@@ -14,7 +14,7 @@ const J = (req, body, status = 200, maxAge = 0) => new Response(JSON.stringify(b
     ...(maxAge ? { "Cache-Control": `public, max-age=${maxAge}` } : {}) } });
 
 async function yahoo(t) {
-  const u = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(t)}?range=max&interval=1d&events=split`;
+  const u = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(t)}?period1=0&period2=${Math.floor(Date.now() / 1000)}&interval=1d&events=split`;
   const r = await fetch(u, { headers: UA, cf: { cacheTtl: 3600 } });
   if (!r.ok) throw new Error("yahoo " + r.status);
   const j = await r.json(), x = j.chart && j.chart.result && j.chart.result[0];
@@ -24,14 +24,6 @@ async function yahoo(t) {
   x.timestamp.forEach((s, i) => { const v = cl[i]; if (v != null && isFinite(v)) by.set(new Date(s * 1000 + off).toISOString().slice(0, 10), v); });
   const d = [...by.keys()].sort();
   return { d, c: d.map(k => by.get(k)), name: x.meta.longName || x.meta.shortName || t, cur: x.meta.currency || "" };
-}
-
-async function stooq(t) {  // 야후가 막힐 때 미국 종목 대체
-  const s = t.includes(".") ? t.toLowerCase() : t.toLowerCase().replace("-", ".") + ".us";
-  const r = await fetch(`https://stooq.com/q/d/l/?s=${s}&i=d`, { headers: UA });
-  const rows = (await r.text()).trim().split("\n").slice(1).map(l => l.split(",")).filter(a => a.length > 4 && isFinite(+a[4]));
-  if (rows.length < 400) throw new Error("stooq empty");
-  return { d: rows.map(a => a[0]), c: rows.map(a => +a[4]), name: t, cur: "USD" };
 }
 
 // ---- 계산 (chart_ai.py와 같은 규칙) ----
@@ -105,7 +97,7 @@ function text(a) {
 }
 
 async function search(q) {
-  const u = `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0&lang=ko-KR&region=KR`;
+  const u = `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0`;
   const r = await fetch(u, { headers: UA, cf: { cacheTtl: 86400 } });
   if (!r.ok) throw new Error("search " + r.status);
   const j = await r.json();
@@ -125,7 +117,7 @@ export default {
       if (url.pathname === "/a") {
         const t = (url.searchParams.get("t") || "").trim().toUpperCase().slice(0, 20);
         if (!/^[\^A-Z0-9.\-=]{1,20}$/.test(t)) return J(req, { error: "티커 형식이 올바르지 않아요" }, 400);
-        let p; try { p = await yahoo(t); } catch (e) { p = await stooq(t); }
+        const p = await yahoo(t);
         const a = analyze(p.d, p.c);
         if (!a) return J(req, { error: "상장한 지 2년이 안 돼 진단할 기록이 부족해요" }, 404, 3600);
         res = J(req, { t, n: p.name, cur: p.cur, h: H, ...a, text: text(a) }, 200, 3 * 3600);
@@ -133,12 +125,6 @@ export default {
         const q = (url.searchParams.get("q") || "").trim().slice(0, 40);
         if (!q) return J(req, { items: [] });
         res = J(req, { items: await search(q) }, 200, 86400);
-      } else if (url.pathname === "/dbg") {
-        const t = url.searchParams.get("t") || "AAPL", out = {};
-        for (const [k, u] of [["y1", `https://query1.finance.yahoo.com/v8/finance/chart/${t}?range=max&interval=1d`], ["y2", `https://query2.finance.yahoo.com/v8/finance/chart/${t}?range=10y&interval=1d`], ["s", `https://query2.finance.yahoo.com/v1/finance/search?q=${t}`], ["st", `https://stooq.com/q/d/l/?s=${t.toLowerCase()}.us&i=d`]]) {
-          try { const r = await fetch(u, { headers: UA }); const b = await r.text(); out[k] = [r.status, b.length, b.slice(0, 160)]; } catch (e) { out[k] = String(e); }
-        }
-        return J(req, out);
       } else return J(req, { ok: true, use: "/a?t=AAPL , /s?q=apple" });
     } catch (e) {
       return J(req, { error: "시세를 가져오지 못했어요. 잠시 뒤 다시 해 주세요." }, 502);
