@@ -133,6 +133,12 @@ export default {
         const q = (url.searchParams.get("q") || "").trim().slice(0, 40);
         if (!q) return J(req, { items: [] });
         res = J(req, { items: await search(q) }, 200, 86400);
+      } else if (url.pathname === "/dbg") {
+        const t = url.searchParams.get("t") || "AAPL", out = {};
+        for (const [k, u] of [["y1", `https://query1.finance.yahoo.com/v8/finance/chart/${t}?range=max&interval=1d`], ["y2", `https://query2.finance.yahoo.com/v8/finance/chart/${t}?range=10y&interval=1d`], ["s", `https://query2.finance.yahoo.com/v1/finance/search?q=${t}`], ["st", `https://stooq.com/q/d/l/?s=${t.toLowerCase()}.us&i=d`]]) {
+          try { const r = await fetch(u, { headers: UA }); const b = await r.text(); out[k] = [r.status, b.length, b.slice(0, 160)]; } catch (e) { out[k] = String(e); }
+        }
+        return J(req, out);
       } else return J(req, { ok: true, use: "/a?t=AAPL , /s?q=apple" });
     } catch (e) {
       return J(req, { error: "시세를 가져오지 못했어요. 잠시 뒤 다시 해 주세요." }, 502);
