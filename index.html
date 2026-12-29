@@ -165,6 +165,17 @@ h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit;color:inherit;cur
 .cai-q li{padding:9px 10px;border-radius:9px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-size:15px}
 .cai-q li:hover,.cai-q li[aria-selected=true]{background:var(--wash)}.cai-q li b{font-weight:700}.cai-q li span{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cai .tvin{height:340px;margin-top:14px;border-radius:14px;overflow:hidden}
+.pro{grid-column:1/-1;margin-top:6px}
+.pro h4{font-size:19px;font-weight:800;margin:0 0 4px}.pro>p{font-size:14px;color:var(--mute);margin:0 0 10px}
+.pro-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.pro-i{border:1px solid var(--rule);border-radius:14px;padding:12px 14px;background:var(--sheet)}
+.pro-i.on{border-color:var(--sky);box-shadow:inset 0 0 0 1px var(--sky)}
+.pro-i .t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:15.5px}
+.pro-i .t small{font-size:12px;color:var(--mute);font-weight:600;margin-right:6px}
+.pro-i .b{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--wash);color:var(--mute);flex:none}
+.pro-i.on .b{background:var(--sky);color:#fff}.pro-i.sell.on{border-color:var(--dn);box-shadow:inset 0 0 0 1px var(--dn)}.pro-i.sell.on .b{background:var(--dn)}
+.pro details{margin-top:10px}.pro summary{cursor:pointer;font-weight:700;font-size:14.5px;color:var(--sky);padding:6px 0}.pro details .pro-g{margin-top:8px}
+.pro-i .d{font-size:13px;color:var(--mute);margin:4px 0 6px}.pro-i .s{font-size:13.5px}
 .cai-foot{font-size:13.5px;color:var(--mute);margin-top:18px}
 @media(max-width:860px){.cai{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -582,13 +593,17 @@ fetch("data/chart_ai.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(
   X=i=>(i/(c.length-1)*W).toFixed(1),Y=v=>(Hh-6-(v-lo)/(hi-lo||1)*(Hh-12)).toFixed(1),
   pl=(arr,col,w)=>{let p="";arr.forEach((v,i)=>{if(v==null)return;p+=(p?"L":"M")+X(i)+" "+Y(v)});return p?`<path d="${p}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`:""};
   return`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(a.name)} 최근 1년 가격과 이동평균">${pl(m2,"#9AA6BF",2)}${pl(m5,"#F0A040",2)}${pl(c,"var(--sky)",2.6)}<circle cx="${X(c.length-1)}" cy="${Y(c[c.length-1])}" r="4.5" fill="var(--sky)"/></svg><div class="lg"><span style="color:var(--sky)">가격</span><span style="color:#F0A040">50일선</span><span style="color:#9AA6BF">200일선</span></div>`};
+ const PROM=[["arr","추세추종","정배열","종가가 60일선 위, 60일선이 120일선 위 (전황)"],["hi52","추세추종","52주 신고가 + 거래량","52주 최고가를 넘고 거래량이 50일 평균의 2배 이상 (돌파엔 거래량 필수)"],["box","추세추종","박스권 돌파","반년 동안 고저 차이 35% 안에서 횡보하다 그 위로 마감 (듀크·전황)"],["d55","추세추종","55일 신고가","55일 최고 종가 돌파. 20일 신저가에 판다 (오션)"],["pull","추세추종","10~20일선 눌림","상승 추세(20일선>60일선)에서 장중 20일선까지 내려왔다 그 위로 마감 (남석관)"],["base","추세추종","베이스·변동성 축소","고점 대비 12~40% 조정, 최근 변동폭·거래량이 줄며 50일선 근처 (손잡이컵·VCP)"],["grow","추세추종","성장주 30% 조정 지지","1년 고점 대비 5~30% 조정인데 오르는 100일선(월봉 20선) 위"],["rsi30","역추세","RSI 30 아래","14일 RSI 30 아래 과매도"],["bb","역추세","볼린저 하단 이탈","20일 볼린저 밴드 하단 아래로 마감"],["env","역추세","엔벨로프 하단","20일선보다 20% 이상 아래"],["exit","매도 신호","20일 신저가","최근 20일 최저 종가 아래로 마감. 추세추종의 대표 매도 신호 (오션)"]];
+ const proHTML=(p,h)=>{if(!p)return"";const b=p._base,on=PROM.filter(m=>p[m[0]]&&p[m[0]].on).length;
+  const one=([m,r])=>`<div class="pro-i${r.on?" on":""}${m[1]==="매도 신호"?" sell":""}"><div class="t"><span><small>${m[1]}</small>${m[2]}</span><span class="b">${r.on?"지금 켜짐":"꺼짐"}</span></div><p class="d">${m[3]}</p><p class="s">${r.win!=null?`켜졌던 ${r.n.toLocaleString()}일 → ${h}거래일 뒤 오른 비율 <b class="${r.win-b.win>=4?"up":r.win-b.win<=-4?"dn":""}">${r.win}%</b> (평소 ${b.win}%) · 중간값 ${r.med>0?"+":""}${r.med}% · 그사이 -10% 손절선 닿음 ${r.sl}% (평소 ${b.sl}%)`:`과거에 ${r.n}번뿐이라 통계를 내지 않아요`}</p></div>`,all=PROM.map(m=>[m,p[m[0]]||{n:0}]),onR=all.filter(x=>x[1].on),offR=all.filter(x=>!x[1].on);
+  return`<div class="pro"><h4>고수 매매기법 체크 · 지금 ${on}개 켜짐</h4><p>투자 고수 47명의 기법 정리 자료에서 일봉 차트로 판정할 수 있는 11가지를 골라, 이 종목 전체 기록에서 그 신호가 떴던 날의 성적을 셌어요. 수급·거래대금 순위·재료처럼 차트 밖 조건은 빠져 있어요.</p>${onR.length?`<div class="pro-g">${onR.map(one).join("")}</div>`:'<p class="s">지금 켜진 신호는 없어요.</p>'}<details><summary>꺼진 신호 ${offR.length}개와 과거 성적 보기</summary><div class="pro-g">${offR.map(one).join("")}</div></details></div>`};
  const cardC=(a,h,live)=>{const s=a.state,r=a.rules;
   $("caiCard").innerHTML=`<div><h3>${esc(a.name)}${live?` <small style="font-size:15px;color:var(--mute);font-weight:600">${esc(a.t)}</small>`:""}<span class="vd ${L[a.verdict]}">과거 기준 ${esc(a.verdict)}</span></h3><p class="say">${esc(a.text)}</p>${live&&!(/\.(KS|KQ)$/.test(a.t)&&a.spark)?'<div class="tvin" id="caiTV"></div>':spark(a)+(live?'<p class="cai-foot" style="margin-top:8px">한국 주식은 트레이딩뷰 무료 위젯에서 제공되지 않아 내미주 차트로 보여 드려요.</p>':`<button class="pb alt tvb" type="button" data-tv="${esc(a.tv)}" data-n="${esc(a.name)}">트레이딩뷰 차트로 보기</button>`)}</div>
   <ul class="rul"><li><div class="k"><span>추세 (200일선)</span><em class="${s.trend?"up":"dn"}">${s.trend?"위":"아래"} ${a.d200>0?"+":""}${a.d200}%</em></div><p>${a.since}년 이후 200일선 위였던 날, ${h}거래일 뒤 오른 비율 ${pct(r.trend.on)} · 아래였던 날 ${pct(r.trend.off)}</p></li>
   <li><div class="k"><span>12개월 모멘텀</span><em class="${s.mom?"up":"dn"}">${a.mom12>0?"+":""}${a.mom12}%</em></div><p>플러스였던 날 ${pct(r.mom.on)} · 마이너스였던 날 ${pct(r.mom.off)}. 최근 한 달은 빼고 계산</p></li>
   <li><div class="k"><span>단기 (2일 RSI)</span><em>${f(a.rsi2,0)} · ${esc(s.short)}</em></div><p>상승 추세 속 과매도(10 아래)였던 날 ${pct(r.dip.on)} · 평소 ${pct(r.dip.off)}</p></li>
   <li><div class="k"><span>50일선 / 200일선</span><em>${a.cross}크로스</em></div><p>50일선 ${f(a.ma50)} · 200일선 ${f(a.ma200)}</p></li>
-  <li><div class="k"><span>52주 범위</span><em>${f(a.lo52)} ~ ${f(a.hi52)}</em></div><p>고점 대비 ${(a.last/a.hi52*100-100).toFixed(1)}% · 종가 ${f(a.last)} (${a.asOf.slice(5).replace("-","/")})</p></li></ul>`;
+  <li><div class="k"><span>52주 범위</span><em>${f(a.lo52)} ~ ${f(a.hi52)}</em></div><p>고점 대비 ${(a.last/a.hi52*100-100).toFixed(1)}% · 종가 ${f(a.last)} (${a.asOf.slice(5).replace("-","/")})</p></li></ul>${proHTML(a.pro,h)}`;
   if(live&&$("caiTV"))tvInto($("caiTV"),tvSym(a.t))};
  const draw=i=>{[...$("caiTabs").children].forEach((b,j)=>b.setAttribute("aria-selected",j===i));cardC(d.items[i],d.h,false)};
  /* 검색: 처음 입력할 때 전체 목록을 받아 온다 */
@@ -610,7 +625,7 @@ fetch("data/chart_ai.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(
   const a=ALL&&ALL[t],kn=(RH.find(x=>x.t===t)||{}).n;
   if(a){cardC({...a,name:a.k||a.n,t},AH,true);$("caiCard").scrollIntoView({block:"nearest",behavior:"smooth"});return}
   $("caiCard").innerHTML='<p class="say">'+esc(t)+' 차트를 처음부터 읽는 중이에요…</p>';
-  fetch(W+"/a?t="+encodeURIComponent(t)+"&v=3").then(r=>r.json()).then(j=>{if(j.error){$("caiCard").innerHTML='<p class="say">'+esc(t)+': '+esc(j.error)+'</p>';return}
+  fetch(W+"/a?t="+encodeURIComponent(t)+"&v=4").then(r=>r.json()).then(j=>{if(j.error){$("caiCard").innerHTML='<p class="say">'+esc(t)+': '+esc(j.error)+'</p>';return}
    cardC({...j,name:/[가-힣]/.test(kn||"")?kn:j.n,t},j.h||20,true);$("caiCard").scrollIntoView({block:"nearest",behavior:"smooth"})}).catch(()=>{$("caiCard").innerHTML='<p class="say">지금은 진단 서버에 연결이 안 돼요. 잠시 뒤 다시 해 주세요.</p>'})};
  q.addEventListener("focus",load);
  q.addEventListener("input",()=>load().then(()=>{const v=norm(q.value);sel=-1;if(!v){ul.hidden=true;return}

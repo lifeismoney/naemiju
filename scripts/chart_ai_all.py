@@ -82,9 +82,11 @@ def main():
             continue
         for t in chunk:
             try:
-                c = df[t]["Close"] if len(chunk) > 1 else df["Close"]
-                c = pd.Series(c.values, index=pd.to_datetime([d.strftime("%Y-%m-%d") for d in c.index])).dropna()
-                a = analyze(c)
+                x = df[t] if len(chunk) > 1 else df
+                idx = pd.to_datetime([d.strftime("%Y-%m-%d") for d in x.index])
+                c = pd.Series(x["Close"].values, index=idx).dropna()
+                o = pd.DataFrame({k: x[k].values for k in ("High", "Low", "Volume")}, index=idx)
+                a = analyze(c, o)
             except Exception:  # noqa: BLE001
                 continue
             if not a:

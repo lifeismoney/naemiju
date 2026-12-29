@@ -19,11 +19,15 @@ async function yahoo(t) {
   if (!r.ok) throw new Error("yahoo " + r.status);
   const j = await r.json(), x = j.chart && j.chart.result && j.chart.result[0];
   if (!x || !x.timestamp) throw new Error("no data");
-  const adj = x.indicators.adjclose && x.indicators.adjclose[0] && x.indicators.adjclose[0].adjclose;
-  const cl = adj || x.indicators.quote[0].close, off = (x.meta.gmtoffset || 0) * 1000, by = new Map();
-  x.timestamp.forEach((s, i) => { const v = cl[i]; if (v != null && isFinite(v)) by.set(new Date(s * 1000 + off).toISOString().slice(0, 10), v); });
-  const d = [...by.keys()].sort();
-  return { d, c: d.map(k => by.get(k)), name: x.meta.longName || x.meta.shortName || t, cur: x.meta.currency || "" };
+  const q = x.indicators.quote[0], adj = x.indicators.adjclose && x.indicators.adjclose[0] && x.indicators.adjclose[0].adjclose;
+  const off = (x.meta.gmtoffset || 0) * 1000, by = new Map();
+  x.timestamp.forEach((s, i) => {
+    const raw = q.close[i], v = adj ? adj[i] : raw; if (v == null || !isFinite(v)) return;
+    const f = raw ? v / raw : 1, hh = q.high[i], ll = q.low[i];
+    by.set(new Date(s * 1000 + off).toISOString().slice(0, 10), [v, hh != null ? hh * f : v, ll != null ? ll * f : v, q.volume[i] || 0]);
+  });
+  const d = [...by.keys()].sort(), rows = d.map(k => by.get(k));
+  return { d, c: rows.map(a => a[0]), h: rows.map(a => a[1]), l: rows.map(a => a[2]), v: rows.map(a => a[3]), name: x.meta.longName || x.meta.shortName || t, cur: x.meta.currency || "" };
 }
 
 // ---- 계산 (chart_ai.py와 같은 규칙) ----
@@ -48,7 +52,7 @@ function stats(fwd, ok) {
   const s = buf.subarray(0, k).sort(), m = k % 2 ? s[(k - 1) / 2] : (s[k / 2 - 1] + s[k / 2]) / 2;
   return { n: k, win: Math.round(w / k * 1000) / 10, med: Math.round(m * 10000) / 100 };
 }
-function analyze(d, c) {
+function analyze(d, c, h, l, v) {
   const n = c.length; if (n < 400) return null;
   const ma50 = sma(c, 50), ma200 = sma(c, 200), r2 = rsi(c, 2), r14 = rsi(c, 14);
   const V = new Uint8Array(n), T = new Uint8Array(n), M = new Uint8Array(n), S = new Uint8Array(n), fwd = new Float64Array(n).fill(NaN);
@@ -79,8 +83,59 @@ function analyze(d, c) {
   return { asOf: d[t], since: d[0].slice(0, 4), last: r(c[t]), ma50: r(ma50[t]), ma200: r(ma200[t]),
     d200: r1((c[t] / ma200[t] - 1) * 100), cross: ma50[t] > ma200[t] ? "골든" : "데드", mom12: r1(mom12 * 100),
     rsi2: Math.round(r2[t]), rsi14: Math.round(r14[t]), hi52: r(hi), lo52: r(lo),
-    state: now, verdict, same: st, base, rules,
+    state: now, verdict, same: st, base, rules, pro: h ? proSignals(c, h, l, v, r14) : null,
     spark: { c: c.slice(-260).map(r), m200: ma200.slice(-260).map(x => x == null ? null : r(x)), m50: ma50.slice(-260).map(x => x == null ? null : r(x)) } };
+}
+
+// ---- 고수 기법 체크 (chart_ai.py의 pro_signals와 같은 규칙) ----
+const PROK = ["arr", "hi52", "box", "d55", "pull", "base", "grow", "rsi30", "bb", "env", "exit"];
+function roll(a, w, kind) {  // 창 끝이 i인 이동 최대/최소 (덱), 값이 모자라면 NaN
+  const o = new Float64Array(a.length).fill(NaN), dq = [];
+  for (let i = 0; i < a.length; i++) {
+    while (dq.length && (kind === "max" ? a[dq[dq.length - 1]] <= a[i] : a[dq[dq.length - 1]] >= a[i])) dq.pop();
+    dq.push(i); if (dq[0] <= i - w) dq.shift();
+    if (i >= w - 1) o[i] = a[dq[0]];
+  }
+  return o;
+}
+function rmean(a, w) { const o = new Float64Array(a.length).fill(NaN); let s = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (i >= w) s -= a[i - w]; if (i >= w - 1) o[i] = s / w; } return o; }
+function rstd(a, w) { const o = new Float64Array(a.length).fill(NaN); let s = 0, q = 0; for (let i = 0; i < a.length; i++) { s += a[i]; q += a[i] * a[i]; if (i >= w) { s -= a[i - w]; q -= a[i - w] * a[i - w]; } if (i >= w - 1) o[i] = Math.sqrt(Math.max(0, (q - s * s / w) / (w - 1))); } return o; }
+const sh1 = a => { const o = new Float64Array(a.length).fill(NaN); for (let i = 1; i < a.length; i++) o[i] = a[i - 1]; return o; };
+function proSignals(c, h, l, v, r14) {
+  const n = c.length, m20 = rmean(c, 20), m50 = rmean(c, 50), m60 = rmean(c, 60), m100 = rmean(c, 100), m120 = rmean(c, 120), sd = rstd(c, 20);
+  const hi252 = sh1(roll(h, 252, "max")), v50 = sh1(rmean(v, 50)), vs50 = rmean(v, 50), v10 = rmean(v, 10), peak = roll(c, 252, "max");
+  const c1 = sh1(c), bx = roll(c1, 120, "max"), bn = roll(c1, 120, "min"), x55 = roll(c1, 55, "max"), n20 = roll(c1, 20, "min");
+  const h10 = roll(h, 10, "max"), l10 = roll(l, 10, "min"), h30 = roll(h, 30, "max"), l30 = roll(l, 30, "min");
+  const S = {}; PROK.forEach(k => S[k] = new Uint8Array(n));
+  for (let i = 0; i < n; i++) {
+    const ci = c[i], dd = ci / peak[i] - 1, hasv = vs50[i] > 0;
+    S.arr[i] = ci > m60[i] && m60[i] > m120[i];
+    S.hi52[i] = ci > hi252[i] && hasv && v[i] >= 2 * v50[i];
+    S.box[i] = bx[i] / bn[i] <= 1.35 && ci > bx[i];
+    S.d55[i] = ci > x55[i];
+    S.pull[i] = m20[i] > m60[i] && l[i] <= m20[i] * 1.005 && ci >= m20[i] && dd > -0.15;
+    S.base[i] = dd <= -0.12 && dd >= -0.40 && (h10[i] - l10[i]) / ci < (h30[i] - l30[i]) / ci * 0.5 && hasv && v10[i] < v50[i] * 0.8 && Math.abs(ci / m50[i] - 1) < 0.05;
+    S.grow[i] = dd >= -0.30 && dd < -0.05 && ci > m100[i] && i >= 20 && m100[i] > m100[i - 20];
+    S.rsi30[i] = r14[i] != null && r14[i] < 30;
+    S.bb[i] = ci < m20[i] - 2 * sd[i];
+    S.env[i] = ci < m20[i] * 0.8;
+    S.exit[i] = ci < n20[i];
+  }
+  const fwd = new Float64Array(n).fill(NaN), stop = new Uint8Array(n), lmin = roll(l, H, "min");
+  for (let i = 0; i + H < n; i++) { fwd[i] = c[i + H] / c[i] - 1; stop[i] = lmin[i + H] / c[i] - 1 <= -0.10; }
+  const ok = i => m120[i] === m120[i] && fwd[i] === fwd[i], out = {};
+  let bw = 0, bs = 0, bn2 = 0;
+  for (let i = 0; i < n; i++) if (ok(i)) { bn2++; if (fwd[i] > 0) bw++; if (stop[i]) bs++; }
+  for (const k of PROK) {
+    const s = S[k], buf = new Float64Array(n); let m = 0, w = 0, sl = 0;
+    for (let i = 0; i < n; i++) if (s[i] && ok(i)) { buf[m++] = fwd[i]; if (fwd[i] > 0) w++; if (stop[i]) sl++; }
+    const r = { on: !!s[n - 1], n: m };
+    if (m >= 20) { const z = buf.subarray(0, m).sort(), md = m % 2 ? z[(m - 1) / 2] : (z[m / 2 - 1] + z[m / 2]) / 2;
+      Object.assign(r, { win: Math.round(w / m * 1000) / 10, med: Math.round(md * 10000) / 100, sl: Math.round(sl / m * 1000) / 10 }); }
+    out[k] = r;
+  }
+  out._base = { win: Math.round(bw / bn2 * 1000) / 10, sl: Math.round(bs / bn2 * 1000) / 10 };
+  return out;
 }
 function text(a) {
   const s = a.state, f = x => x.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -110,7 +165,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { headers: { ...cors(req), "Access-Control-Allow-Methods": "GET" } });
-    const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "_v=3", { method: "GET" });
+    const cache = caches.default, key = new Request(url.toString() + (url.search ? "&" : "?") + "_v=4", { method: "GET" });
     const hit = await cache.match(key);
     if (hit) { const h = new Response(hit.body, hit); Object.entries(cors(req)).forEach(([k, v]) => h.headers.set(k, v)); return h; }
     let res;
@@ -119,7 +174,7 @@ export default {
         const t = (url.searchParams.get("t") || "").trim().toUpperCase().slice(0, 20);
         if (!/^[\^A-Z0-9.\-=]{1,20}$/.test(t)) return J(req, { error: "티커 형식이 올바르지 않아요" }, 400);
         const p = await yahoo(t);
-        const a = analyze(p.d, p.c);
+        const a = analyze(p.d, p.c, p.h, p.l, p.v);
         if (!a) return J(req, { error: "상장한 지 2년이 안 돼 진단할 기록이 부족해요" }, 404, 600);
         res = J(req, { t, n: p.name, cur: p.cur, h: H, ...a, text: text(a) }, 200, 3 * 3600);
       } else if (url.pathname === "/s") {
