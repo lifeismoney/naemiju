@@ -1,0 +1,32 @@
+name: ETF 올해 수익률 순위
+
+on:
+  schedule:
+    - cron: "13 0 * * 2-6"   # 한국시간 화~토 오전 9시 13분 (미국장 마감 반영)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: etf-rank
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/requirements.txt
+      - run: python scripts/etf_rank.py
+      - name: 커밋
+        run: |
+          git config user.name "naemiju-bot"
+          git config user.email "naemiju-bot@users.noreply.github.com"
+          git add data/etf_rank.json
+          git diff --cached --quiet || git commit -m "ETF 순위 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git pull --rebase --autostash -q && git push
