@@ -35,7 +35,7 @@ def ytd(tickers, year, chunk=150):
     for i in range(0, len(tickers), chunk):
         part = tickers[i:i + chunk]
         try:
-            df = yf.download(part, start=f"{year}-12-15", interval="1d", auto_adjust=True, group_by="ticker",
+            df = yf.download(part, start=f"{year}-12-15", interval="1d", auto_adjust=False, group_by="ticker",
                              progress=False, threads=True)
         except Exception as e:  # noqa: BLE001
             print("받기 실패", part[0], e)
@@ -44,8 +44,11 @@ def ytd(tickers, year, chunk=150):
             try:
                 x = df[t] if len(part) > 1 else df
                 x.index = pd.to_datetime([d.strftime("%Y-%m-%d") for d in x.index])
-                b = base_close(x["Close"], year)
+                b = base_close(x["Adj Close"], year)
                 if not b:
+                    continue
+                jump = x["Close"].dropna().pct_change().abs().max()
+                if jump > 0.5:  # 하루 50% 넘게 튄 기록은 데이터 오류일 때가 많아 뺀다
                     continue
                 dv = float((x["Close"] * x["Volume"]).tail(20).mean())
                 out[t] = {"r": round((b[2] / b[0] - 1) * 100, 2), "base": b[1], "last": round(b[2], 4), "asOf": b[3], "dv": dv}
@@ -64,28 +67,26 @@ def kr_list():
                             "chg": x.get("changeRate")} for x in items}
 
 
-def kr_holdings(code):
-    """네이버 ETF 화면의 구성종목 상위 10"""
+def kr_detail(code):
+    """네이버 ETF 분석: 올해 수익률(YTD), 총보수, 기초지수, 구성종목 상위 10"""
     try:
-        r = requests.get(f"https://finance.naver.com/item/main.naver?code={code}", headers=UA, timeout=20)
-        r.encoding = "euc-kr"
-        for df in pd.read_html(io.StringIO(r.text)):
-            cols = " ".join(map(str, df.columns.to_flat_index()))
-            if "구성종목" in cols and ("비중" in cols or "구성비" in cols):
-                df.columns = [" ".join(map(str, c)) if isinstance(c, tuple) else str(c) for c in df.columns]
-                nc = next(c for c in df.columns if "구성종목" in c)
-                wc = next(c for c in df.columns if "비중" in c or "구성비" in c)
-                rows = []
-                for n, w in zip(df[nc], df[wc]):
-                    if isinstance(n, str) and n.strip() and n != "nan":
-                        try:
-                            rows.append([n.strip(), round(float(str(w).replace("%", "").replace(",", "")), 2)])
-                        except ValueError:
-                            continue
-                return rows[:10]
+        j = requests.get(f"https://m.stock.naver.com/api/stock/{code}/etfAnalysis", headers=UA, timeout=20).json()
+        ytd_ = next((x["value"] for x in j.get("returnPerformanceList") or [] if x.get("periodTypeCode") == "YTD"), None)
+        if ytd_ is None:
+            return None
+        h = []
+        for x in j.get("etfTop10MajorConstituentAssets") or []:
+            w = str(x.get("etfWeight") or "").replace("%", "").replace(",", "")
+            try:
+                w = round(float(w), 2)
+            except ValueError:
+                w = None
+            h.append([x.get("itemName", "").strip(), w])
+        return {"r": round(float(ytd_), 2), "asOf": (j.get("returnPerformanceReferenceDate") or "").replace(".", "-"),
+                "fee": j.get("totalFee"), "idx": j.get("etfBaseIndex"), "by": j.get("issuerName"), "aum": j.get("marketValue"), "h": h[:10]}
     except Exception as e:  # noqa: BLE001
-        print("국내 구성종목 실패", code, e)
-    return []
+        print("국내 상세 실패", code, e)
+        return None
 
 
 # ---------- 미국 ----------
@@ -136,21 +137,18 @@ def main():
     res = {"updated": now.strftime("%Y-%m-%d %H:%M KST"), "year": year + 1, "kr": None, "us": None, "info": {}}
 
     try:  # 국내
+        from concurrent.futures import ThreadPoolExecutor
         kl = kr_list()
-        print("국내 ETF", len(kl))
-        yk = ytd([c + ".KS" for c in kl], year)
-        rows = []
-        for t, v in yk.items():
-            c = t[:-3]
-            if (kl[c].get("amt") or 0) < 100:  # 하루 거래대금 1억원 미만은 뺀다 (단위: 백만원)
-                continue
-            rows.append({"t": c, **v})
+        codes = [c for c, v in kl.items() if (v.get("amt") or 0) >= 100]  # 하루 거래대금 1억원 이상 (단위: 백만원)
+        print("국내 ETF", len(kl), "거래 되는 것", len(codes))
+        with ThreadPoolExecutor(6) as ex:
+            det = dict(zip(codes, ex.map(kr_detail, codes)))
+        rows = [{"t": c, **d} for c, d in det.items() if d]
         names = {c: kl[c]["n"] for c in kl}
         a, p = rank(rows, LEV_KR, names)
         pick = {x["t"]: x for x in rows if x["t"] in set(a) | set(p)}
         for c in pick:
-            pick[c].update(n=names[c], cap=kl[c]["cap"], now=kl[c]["now"], chg=kl[c]["chg"], h=kr_holdings(c))
-            pick[c].pop("dv", None)
+            pick[c].update(n=names[c], now=kl[c]["now"], chg=kl[c]["chg"])
         res["kr"] = {"all": a, "plain": p, "items": pick, "n": len(rows)}
     except Exception as e:  # noqa: BLE001
         print("국내 실패", e)
