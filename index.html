@@ -681,7 +681,7 @@ fetch("data/etf_rank.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(
   b.setAttribute("aria-expanded",!on);det.hidden=on;if(on||det.dataset.done)return;det.dataset.done=1;
   const ysym=K==="kr"?t+".KS":t,cur=K==="kr"?"원":"$";
   const hl=(x.h||[]).length?`<ul class="hl">${x.h.map(h=>`<li><span>${esc(h[0])}</span><span>${h[1]!=null?h[1]+"%":""}</span></li>`).join("")}</ul>`:'<p class="meta">구성종목 정보가 없어요. 파생상품(스왑)으로 운용하는 ETF는 구성종목이 공개되지 않을 때가 많아요.</p>';
-  const meta=[x.idx?"기초지수 "+x.idx:"",x.aum?"순자산 "+x.aum:"",x.base?"기준가 "+x.base+" 종가":""].filter(Boolean).join(" · ");
+  const meta=[x.idx?"기초지수 "+x.idx:"",x.aum?"순자산 "+x.aum:"",x.base?"수익률 기준 "+x.base+" 종가":""].filter(Boolean).join(" · ");
   det.innerHTML=`<div class="px" id="px-${esc(t)}"><strong>현재가 불러오는 중…</strong></div>${meta?`<p class="meta">${esc(meta)}</p>`:""}<p class="meta" style="font-weight:700;color:var(--ink);margin-bottom:4px">구성종목 상위 10</p>${hl}<button class="pb alt" type="button" data-cai="${esc(ysym)}">이 ETF 차트 진단 보기</button>`;
   fetch(W+"/q?t="+encodeURIComponent(ysym)).then(r=>r.json()).then(q=>{const el=det.querySelector(".px");if(q.error||q.p==null){el.innerHTML=`<strong>${K==="kr"&&x.now?pf(x.now,0)+"원":"-"}</strong><span class="meta">실시간 시세를 못 받아 오늘 아침 값이에요</span>`;return}
    const tm=q.time?new Date(q.time*1000).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"";
