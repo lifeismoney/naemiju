@@ -177,6 +177,14 @@ export default {
         const a = analyze(p.d, p.c, p.h, p.l, p.v);
         if (!a) return J(req, { error: "상장한 지 2년이 안 돼 진단할 기록이 부족해요" }, 404, 600);
         res = J(req, { t, n: p.name, cur: p.cur, h: H, ...a, text: text(a) }, 200, 3 * 3600);
+      } else if (url.pathname === "/q") {  // 현재가만 가볍게
+        const t = (url.searchParams.get("t") || "").trim().toUpperCase().slice(0, 20);
+        if (!/^[\^A-Z0-9.\-=]{1,20}$/.test(t)) return J(req, { error: "티커 형식이 올바르지 않아요" }, 400);
+        const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(t)}?range=5d&interval=1d`, { headers: UA });
+        const m = (((await r.json()).chart || {}).result || [])[0];
+        if (!m) return J(req, { error: "시세가 없어요" }, 404, 60);
+        const mt = m.meta, p = mt.regularMarketPrice, pc = mt.chartPreviousClose ?? mt.previousClose;
+        res = J(req, { t, p, pc, chg: pc ? Math.round((p / pc - 1) * 10000) / 100 : null, cur: mt.currency, time: mt.regularMarketTime }, 200, 60);
       } else if (url.pathname === "/s") {
         const q = (url.searchParams.get("q") || "").trim().slice(0, 40);
         if (!q) return J(req, { items: [] });

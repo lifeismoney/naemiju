@@ -16,7 +16,7 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
 KST = timezone(timedelta(hours=9))
 TOP = 30
 LEV_KR = re.compile(r"레버리지|인버스|2X|곱버스|선물인버스", re.I)
-LEV_US = re.compile(r"\b(2x|3x|-1x|-2x|-3x|ultra|ultrapro|leveraged|inverse|short|bear|bull 2|bull 3|daily|2X|3X)\b", re.I)
+LEV_US = re.compile(r"ultra|leverag|inverse|\bbear\b|\bbull\b|\b[23]x\b|-[123]x\b|\bdaily\b|\bshort\b(?![- ](term|duration|maturity|treasury|bond|tips))", re.I)
 
 
 def base_close(df_close, year):
@@ -157,7 +157,8 @@ def main():
         ul = us_list()
         print("미국 ETF", len(ul))
         yu = ytd(sorted(ul), year, chunk=200)
-        rows = [{"t": t, **v} for t, v in yu.items() if v["dv"] >= 5e6]  # 하루 거래대금 500만 달러 이상
+        # 하루 거래대금 500만 달러 이상, 1년 새 10배(+1000%) 넘는 값은 데이터 오류일 가능성이 커 뺀다
+        rows = [{"t": t, **v} for t, v in yu.items() if v["dv"] >= 5e6 and v["r"] < 1000]
         names = {t: ul[t]["n"] for t in ul}
         a, p = rank(rows, LEV_US, names)
         pick = {x["t"]: x for x in rows if x["t"] in set(a) | set(p)}
